@@ -1209,17 +1209,6 @@
                 }
             }
 
-            async function submitMpTurnChoice(slot) {
-                if (!mpState.active || !mpState.roomCode || !fbDb) return;
-                fightState.awaitingDecision = false;
-                setDecisionButtonsEnabled(false, false);
-                const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', mpState.roomCode);
-                const field = mpState.role === 'host' ? 'hostChoice' : 'guestChoice';
-                try {
-                    await updateDoc(roomRef, { [field]: slot });
-                } catch (e) {}
-            }
-
             function computeMpActionEffect(att, def, slot, isGround) {
                 let dmg = 0;
                 let stmCost = 10;
