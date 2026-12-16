@@ -102,15 +102,15 @@
                         </h2>
                         <p class="text-xs sm:text-sm text-slate-300 mt-1">
                             Monte seu atleta do zero ou assuma o comando de um lutador real da divisão até o cinturão.
-                        </p>
-                    </div>
-
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
                         <button id="btn-mode-custom" type="button" onclick="setStartMode('custom')" class="arcade-btn bg-red-600 text-white border border-red-400/50 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow">
                             🥊 Criar Lutador
                         </button>
                         <button id="btn-mode-real" type="button" onclick="setStartMode('real')" class="arcade-btn bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl">
                             🏆 Lutador Real
+                        </button>
+                        <button id="btn-mode-mp" type="button" onclick="setStartMode('mp')" class="arcade-btn bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-700/60 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl">
+                            🌐 1v1 Multiplayer
                         </button>
                     </div>
                 </div>
@@ -254,6 +254,95 @@
                         <tbody id="real-fighters-tbody" class="divide-y divide-slate-800/70"></tbody>
                     </table>
                 </div>
+            </div>
+
+            <!-- 1v1 Online Multiplayer Lobby Panel -->
+            <div id="panel-mp-lobby" class="hidden bg-[#0b0f19] border border-sky-800/70 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                    <div>
+                        <span class="font-pixel text-[9px] text-sky-400 bg-sky-500/10 border border-sky-400/30 px-2 py-0.5 rounded">1V1 ONLINE</span>
+                        <h3 class="text-lg font-black text-white mt-1">Desafio 1v1 contra um Amigo</h3>
+                        <p class="text-xs text-slate-400">Escolha seu lutador abaixo, crie uma sala e passe o código para o seu amigo entrar!</p>
+                    </div>
+                    <div id="mp-auth-status" class="text-[11px] font-bold text-slate-400 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl">
+                        Conectando ao servidor...
+                    </div>
+                </div>
+
+                <!-- Fighter Picker for Multiplayer -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-[#07090f] border border-slate-800 rounded-2xl p-3.5">
+                    <div class="md:col-span-5 flex items-center gap-3">
+                        <div id="mp-avatar-box" class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center overflow-hidden shrink-0"></div>
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-extrabold uppercase text-sky-400">Seu Lutador no 1v1</div>
+                            <div id="mp-fighter-name" class="text-base font-black text-white truncate">Charles Oliveira</div>
+                            <div id="mp-fighter-meta" class="text-xs text-slate-400 truncate">OVR 84 • Striker</div>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                            <label for="select-mp-source" class="block text-[11px] font-bold text-slate-300 mb-1">Origem</label>
+                            <select id="select-mp-source" onchange="onMpSourceChange()" class="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white outline-none">
+                                <option value="real">Lutador Real / Lenda</option>
+                                <option value="custom">Meu Lutador Criado</option>
+                            </select>
+                        </div>
+                        <div id="mp-div-wrap">
+                            <label for="select-mp-division" class="block text-[11px] font-bold text-slate-300 mb-1">Categoria</label>
+                            <select id="select-mp-division" onchange="onMpDivisionChange()" class="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white outline-none"></select>
+                        </div>
+                        <div id="mp-fighter-wrap">
+                            <label for="select-mp-fighter" class="block text-[11px] font-bold text-slate-300 mb-1">Atleta</label>
+                            <select id="select-mp-fighter" onchange="updateMpFighterPreview()" class="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white outline-none"></select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Create or Join Room Controls -->
+                <div id="mp-actions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-[#07090f] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="text-sm font-black text-white">🏠 Criar Nova Sala (Host - Azul)</div>
+                            <p class="text-xs text-slate-400 mt-1">Gera um código de 5 letras para você compartilhar com seu amigo.</p>
+                        </div>
+                        <button type="button" onclick="createMpRoom()" class="w-full arcade-btn bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-black text-xs sm:text-sm py-3 rounded-xl shadow">
+                            Criar Sala 1v1 ▶
+                        </button>
+                    </div>
+
+                    <div class="bg-[#07090f] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="text-sm font-black text-white">🔑 Entrar em Sala (Convidado - Vermelho)</div>
+                            <p class="text-xs text-slate-400 mt-1">Digite o código da sala criado pelo seu amigo.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="input-mp-code" type="text" maxlength="6" placeholder="Ex: UFC99" class="flex-1 uppercase bg-[#0b0f19] border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2.5 text-sm font-black tracking-widest text-amber-300 outline-none">
+                            <button type="button" onclick="joinMpRoom()" class="arcade-btn bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow">
+                                Entrar ▶
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Room Waiting Box -->
+                <div id="mp-waiting-box" class="hidden bg-sky-950/30 border border-sky-500/40 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-extrabold text-sky-300">SALA ATIVA • AGUARDANDO ADVERSÁRIO...</div>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-xs text-slate-300">Código da Sala:</span>
+                            <span id="mp-room-code-display" class="font-pixel text-base text-amber-300 bg-black/50 px-3 py-1 rounded-lg border border-amber-400/40">-----</span>
+                            <button type="button" onclick="copyMpRoomCode()" class="arcade-btn bg-slate-800 hover:bg-slate-700 text-xs font-bold px-2.5 py-1 rounded-lg text-slate-200">
+                                📋 Copiar
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" onclick="leaveMpRoom()" class="arcade-btn bg-rose-950/80 hover:bg-rose-900 border border-rose-700/70 text-xs font-bold text-rose-200 px-4 py-2.5 rounded-xl">
+                        Cancelar Sala
+                    </button>
+                </div>
+
+                <div id="mp-error-msg" class="hidden text-xs font-bold text-rose-300 bg-rose-950/60 border border-rose-700/60 rounded-xl px-3.5 py-2.5"></div>
             </div>
         </section>
 
@@ -467,14 +556,590 @@
             <p id="result-subtitle" class="text-xs sm:text-sm text-slate-300"></p>
             <div id="result-rewards" class="bg-[#090c13] border border-slate-800 rounded-xl p-3 text-xs text-slate-200 space-y-1"></div>
             <button type="button" onclick="closeResultModal()" class="w-full arcade-btn bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm py-3 rounded-xl">
-                Continuar Carreira
+                Continuar
             </button>
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
         (function () {
             'use strict';
+
+            // ==========================================
+            // 0. MULTIPLAYER ONLINE ENGINE (1v1 ROOMS)
+            // ==========================================
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'pixel-ufc-default';
+            let fbDb = null;
+            let fbAuth = null;
+            let fbUser = null;
+            let mpState = {
+                active: false,
+                roomCode: null,
+                role: null, // 'host' (p1) | 'guest' (p2)
+                unsub: null,
+                lastResolvedTurn: 0
+            };
+
+            async function initFirebaseMp() {
+                const statusEl = document.getElementById('mp-auth-status');
+                try {
+                    if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                        if (statusEl) statusEl.textContent = '⚠️ Servidor offline';
+                        return;
+                    }
+                    const cfg = JSON.parse(__firebase_config);
+                    const app = initializeApp(cfg);
+                    fbAuth = getAuth(app);
+                    fbDb = getFirestore(app);
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(fbAuth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(fbAuth);
+                    }
+                    fbUser = fbAuth.currentUser;
+                    if (statusEl && fbUser) {
+                        statusEl.textContent = `🟢 Online • ID: ${fbUser.uid}`;
+                        statusEl.className = 'text-[11px] font-bold text-emerald-300 bg-emerald-950/40 border border-emerald-700/60 px-3 py-1.5 rounded-xl';
+                    }
+                } catch (err) {
+                    if (statusEl) statusEl.textContent = '⚠️ Erro ao conectar';
+                }
+            }
+
+            function showMpError(msg) {
+                const el = document.getElementById('mp-error-msg');
+                if (!el) return;
+                if (!msg) {
+                    el.classList.add('hidden');
+                    el.textContent = '';
+                } else {
+                    el.textContent = msg;
+                    el.classList.remove('hidden');
+                }
+            }
+
+            function getSelectedMpFighter() {
+                const src = document.getElementById('select-mp-source')?.value || 'real';
+                if (src === 'custom') {
+                    return getCustomFormData();
+                }
+                const div = document.getElementById('select-mp-division')?.value || 'Leve';
+                const idx = Number(document.getElementById('select-mp-fighter')?.value || 0);
+                const list = REAL_ROSTERS_CACHE[div] || [];
+                return JSON.parse(JSON.stringify(list[idx] || list[0]));
+            }
+
+            window.onMpSourceChange = function () {
+                const src = document.getElementById('select-mp-source')?.value || 'real';
+                const isReal = src === 'real';
+                document.getElementById('mp-div-wrap')?.classList.toggle('hidden', !isReal);
+                document.getElementById('mp-fighter-wrap')?.classList.toggle('hidden', !isReal);
+                updateMpFighterPreview();
+            };
+
+            window.onMpDivisionChange = function () {
+                const div = document.getElementById('select-mp-division')?.value || 'Leve';
+                const sel = document.getElementById('select-mp-fighter');
+                if (!sel) return;
+                const list = REAL_ROSTERS_CACHE[div] || [];
+                sel.innerHTML = '';
+                list.forEach((f, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = String(idx);
+                    opt.textContent = `${idx === 0 ? '👑' : `#${idx + 1}`} ${f.name} (OVR ${calcOVR(f.stats)})`;
+                    sel.appendChild(opt);
+                });
+                updateMpFighterPreview();
+            };
+
+            window.updateMpFighterPreview = function () {
+                const f = getSelectedMpFighter();
+                if (!f) return;
+                const box = document.getElementById('mp-avatar-box');
+                if (box) box.innerHTML = renderAvatarHTML(f);
+                const nameEl = document.getElementById('mp-fighter-name');
+                if (nameEl) nameEl.textContent = `${f.country} ${formatFighterDisplayName(f)}`;
+                const metaEl = document.getElementById('mp-fighter-meta');
+                if (metaEl) metaEl.textContent = `OVR ${calcOVR(f.stats)} • ${f.archetype} • ${getFighterWalkoutSong(f).title}`;
+            };
+
+            window.copyMpRoomCode = function () {
+                if (!mpState.roomCode) return;
+                const ta = document.createElement('textarea');
+                ta.value = mpState.roomCode;
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); } catch (e) {}
+                document.body.removeChild(ta);
+            };
+
+            window.leaveMpRoom = function () {
+                if (mpState.unsub) {
+                    mpState.unsub();
+                    mpState.unsub = null;
+                }
+                mpState.active = false;
+                mpState.roomCode = null;
+                mpState.role = null;
+                mpState.lastResolvedTurn = 0;
+                document.getElementById('mp-waiting-box')?.classList.add('hidden');
+                document.getElementById('mp-actions-grid')?.classList.remove('hidden');
+                showMpError('');
+            };
+
+            function generateRoomCode() {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                let code = '';
+                for (let i = 0; i < 5; i++) {
+                    code += chars[Math.floor(Math.random() * chars.length)];
+                }
+                return code;
+            }
+
+            window.createMpRoom = async function () {
+                showMpError('');
+                if (!fbUser || !fbDb) {
+                    showMpError('Conectando ao servidor multiplayer, tente novamente em instantes.');
+                    return;
+                }
+                unlockMobileAudio();
+                const code = generateRoomCode();
+                const myFighter = getSelectedMpFighter();
+                const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', code);
+
+                try {
+                    await setDoc(roomRef, {
+                        code,
+                        status: 'waiting',
+                        hostUid: fbUser.uid,
+                        guestUid: null,
+                        hostFighter: myFighter,
+                        guestFighter: null,
+                        turn: 1,
+                        hostChoice: null,
+                        guestChoice: null,
+                        round: 1,
+                        clockSec: 180,
+                        p1Hp: 100,
+                        p1Stm: 100,
+                        p2Hp: 100,
+                        p2Stm: 100,
+                        ground: false,
+                        logs: [`🏠 Sala ${code} criada por ${formatFighterDisplayName(myFighter)}.`],
+                        winner: null,
+                        method: null,
+                        updatedAt: Date.now()
+                    });
+
+                    mpState.active = true;
+                    mpState.roomCode = code;
+                    mpState.role = 'host';
+                    mpState.lastResolvedTurn = 0;
+
+                    document.getElementById('mp-room-code-display').textContent = code;
+                    document.getElementById('mp-waiting-box')?.classList.remove('hidden');
+                    document.getElementById('mp-actions-grid')?.classList.add('hidden');
+
+                    subscribeMpRoom(code);
+                } catch (e) {
+                    showMpError('Não foi possível criar a sala agora.');
+                }
+            };
+
+            window.joinMpRoom = async function () {
+                showMpError('');
+                if (!fbUser || !fbDb) {
+                    showMpError('Conectando ao servidor multiplayer, tente novamente em instantes.');
+                    return;
+                }
+                const code = (document.getElementById('input-mp-code')?.value || '').trim().toUpperCase();
+                if (code.length < 4) {
+                    showMpError('Digite o código válido da sala (ex: UFC99).');
+                    return;
+                }
+                unlockMobileAudio();
+                const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', code);
+
+                try {
+                    const snap = await getDoc(roomRef);
+                    if (!snap.exists()) {
+                        showMpError('Sala não encontrada. Verifique o código com seu amigo.');
+                        return;
+                    }
+                    const data = snap.data();
+                    if (data.status !== 'waiting' && data.guestUid !== fbUser.uid) {
+                        showMpError('Esta sala já está cheia ou em andamento.');
+                        return;
+                    }
+                    const myFighter = getSelectedMpFighter();
+                    await updateDoc(roomRef, {
+                        status: 'fighting',
+                        guestUid: fbUser.uid,
+                        guestFighter: myFighter,
+                        logs: [...(data.logs || []), `🔥 ${formatFighterDisplayName(myFighter)} entrou na sala! Luta iniciada!`]
+                    });
+
+                    mpState.active = true;
+                    mpState.roomCode = code;
+                    mpState.role = 'guest';
+                    mpState.lastResolvedTurn = 0;
+
+                    subscribeMpRoom(code);
+                } catch (e) {
+                    showMpError('Erro ao entrar na sala.');
+                }
+            };
+
+            function subscribeMpRoom(code) {
+                if (mpState.unsub) mpState.unsub();
+                const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', code);
+
+                mpState.unsub = onSnapshot(roomRef, (snap) => {
+                    if (!snap.exists()) return;
+                    const room = snap.data();
+                    if (room.status === 'waiting') return;
+
+                    if (!fightState || fightState.mpRoomCode !== code) {
+                        startMpFightScreen(room);
+                    }
+
+                    syncMpRoomStateToFight(room);
+
+                    // Host resolves the turn once both players have submitted their choices
+                    if (
+                        mpState.role === 'host' &&
+                        room.status === 'fighting' &&
+                        room.hostChoice &&
+                        room.guestChoice &&
+                        mpState.lastResolvedTurn !== room.turn
+                    ) {
+                        mpState.lastResolvedTurn = room.turn;
+                        resolveMpTurnOnHost(roomRef, room);
+                    }
+                }, () => {
+                    showMpError('Conexão com a sala perdida.');
+                });
+            }
+
+            function startMpFightScreen(room) {
+                clearFightTimers();
+                stopWalkoutMusic();
+
+                const p1Data = room.hostFighter;
+                const p2Data = room.guestFighter;
+                const isHost = mpState.role === 'host';
+
+                fightState = {
+                    mpRoomCode: room.code,
+                    playerRef: isHost ? p1Data : p2Data,
+                    oppRef: isHost ? p2Data : p1Data,
+                    maxRounds: 3,
+                    round: room.round || 1,
+                    clockSec: room.clockSec || 180,
+                    walkoutActive: false,
+                    walkoutStage: 'done',
+                    walkoutTimer: null,
+                    awaitingDecision: true,
+                    autoStepsLeft: 0,
+                    sparks: [],
+                    floatingTexts: [],
+                    shake: 0,
+                    flashAlpha: 0,
+                    matShockwave: 0,
+                    over: false,
+                    p1: {
+                        name: formatFighterDisplayName(p1Data),
+                        data: p1Data,
+                        hp: room.p1Hp ?? 100,
+                        stm: room.p1Stm ?? 100,
+                        x: 0.36,
+                        y: 0.62,
+                        jumpY: 0,
+                        walkTargetX: 0.36,
+                        baseX: 0.36,
+                        ground: Boolean(room.ground),
+                        guarding: false,
+                        animPose: 'idle',
+                        animTimer: 0,
+                        energyFactor: 1.0
+                    },
+                    p2: {
+                        name: formatFighterDisplayName(p2Data),
+                        data: p2Data,
+                        hp: room.p2Hp ?? 100,
+                        stm: room.p2Stm ?? 100,
+                        x: 0.64,
+                        y: 0.62,
+                        jumpY: 0,
+                        walkTargetX: 0.64,
+                        baseX: 0.64,
+                        ground: Boolean(room.ground),
+                        guarding: false,
+                        animPose: 'idle',
+                        animTimer: 0,
+                        energyFactor: 1.0
+                    }
+                };
+
+                document.getElementById('hud-p1-name').textContent = `${p1Data.country} ${formatFighterDisplayName(p1Data)} ${isHost ? '(Você)' : ''}`;
+                document.getElementById('hud-p2-name').textContent = `${p2Data.country} ${formatFighterDisplayName(p2Data)} ${!isHost ? '(Você)' : ''}`;
+                document.getElementById('walkout-banner')?.classList.add('hidden');
+                showScreen('fight');
+                playWalkoutSong(UFC_FIGHT_THEME_SONG, true);
+                playSfx('bell');
+                startOctagonLoop();
+            }
+
+            function syncMpRoomStateToFight(room) {
+                if (!fightState) return;
+                const prevP1Hp = fightState.p1.hp;
+                const prevP2Hp = fightState.p2.hp;
+
+                fightState.round = room.round || 1;
+                fightState.clockSec = room.clockSec ?? 180;
+                fightState.p1.hp = room.p1Hp ?? 100;
+                fightState.p1.stm = room.p1Stm ?? 100;
+                fightState.p2.hp = room.p2Hp ?? 100;
+                fightState.p2.stm = room.p2Stm ?? 100;
+                fightState.p1.ground = Boolean(room.ground);
+                fightState.p2.ground = Boolean(room.ground);
+
+                if (fightState.p2.hp < prevP2Hp) {
+                    const diff = Math.round(prevP2Hp - fightState.p2.hp);
+                    fightState.p1.x = 0.52;
+                    fightState.p1.animPose = 'strike';
+                    fightState.p1.animTimer = 15;
+                    fightState.p2.animPose = 'hurt';
+                    fightState.p2.animTimer = 15;
+                    fightState.shake = 10;
+                    spawnImpactSparks(0.64, '#38bdf8', 0.48, 14);
+                    spawnFloatingText(0.65, `-${diff} HP`, '#38bdf8');
+                    playSfx('hit');
+                }
+                if (fightState.p1.hp < prevP1Hp) {
+                    const diff = Math.round(prevP1Hp - fightState.p1.hp);
+                    fightState.p2.x = 0.48;
+                    fightState.p2.animPose = 'strike';
+                    fightState.p2.animTimer = 15;
+                    fightState.p1.animPose = 'hurt';
+                    fightState.p1.animTimer = 15;
+                    fightState.shake = 10;
+                    spawnImpactSparks(0.36, '#f87171', 0.48, 14);
+                    spawnFloatingText(0.35, `-${diff} HP`, '#f87171');
+                    playSfx('hit');
+                }
+
+                const logEl = document.getElementById('fight-log');
+                if (logEl && Array.isArray(room.logs)) {
+                    logEl.innerHTML = '';
+                    room.logs.slice(-14).forEach(line => {
+                        const d = document.createElement('div');
+                        d.className = 'text-slate-200';
+                        d.textContent = line;
+                        logEl.appendChild(d);
+                    });
+                    logEl.scrollTop = logEl.scrollHeight;
+                }
+
+                updateFightHUD();
+
+                const myChoice = mpState.role === 'host' ? room.hostChoice : room.guestChoice;
+                const oppChoice = mpState.role === 'host' ? room.guestChoice : room.hostChoice;
+                const pill = document.getElementById('sim-status-pill');
+
+                if (room.status === 'finished' && !fightState.over) {
+                    fightState.over = true;
+                    setDecisionButtonsEnabled(false, false);
+                    stopWalkoutMusic();
+                    const iWon = (mpState.role === 'host' && room.winner === 'host') || (mpState.role === 'guest' && room.winner === 'guest');
+                    if (iWon) playSfx('win');
+                    document.getElementById('result-badge').textContent = '1V1 MULTIPLAYER ONLINE';
+                    document.getElementById('result-title').textContent = iWon ? '🏆 Você Venceu o 1v1!' : '❌ Seu Adversário Venceu!';
+                    document.getElementById('result-subtitle').textContent = `Método: ${room.method || 'Fim de Combate'} • Sala ${room.code}`;
+                    document.getElementById('result-rewards').innerHTML = `
+                        <div>Azul (${formatFighterDisplayName(room.hostFighter)}): <strong>${Math.max(0, Math.round(room.p1Hp))}% HP</strong></div>
+                        <div>Vermelho (${formatFighterDisplayName(room.guestFighter)}): <strong>${Math.max(0, Math.round(room.p2Hp))}% HP</strong></div>
+                    `;
+                    document.getElementById('result-modal').classList.remove('hidden');
+                    return;
+                }
+
+                if (!myChoice) {
+                    fightState.awaitingDecision = true;
+                    setDecisionButtonsEnabled(true, true);
+                    if (pill) {
+                        pill.textContent = oppChoice
+                            ? '🔥 SEU ADVERSÁRIO JÁ ESCOLHEU — SUA VEZ!'
+                            : `🌐 TURNO ${room.turn} • ESCOLHA SUA AÇÃO!`;
+                        pill.className = 'absolute bottom-3 left-1/2 -translate-x-1/2 bg-amber-500 text-slate-950 border border-amber-200 rounded-full px-4 py-1 text-[11px] font-black shadow-lg whitespace-nowrap';
+                    }
+                } else {
+                    fightState.awaitingDecision = false;
+                    setDecisionButtonsEnabled(false, false);
+                    if (pill) {
+                        pill.textContent = '⏳ Aguardando escolha do adversário...';
+                        pill.className = 'absolute bottom-3 left-1/2 -translate-x-1/2 bg-[#090d16]/90 border border-sky-500/60 rounded-full px-4 py-1 text-[11px] font-extrabold text-sky-300 shadow-lg whitespace-nowrap';
+                    }
+                }
+            }
+
+            async function submitMpTurnChoice(slot) {
+                if (!mpState.active || !mpState.roomCode || !fbDb) return;
+                fightState.awaitingDecision = false;
+                setDecisionButtonsEnabled(false, false);
+                const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', mpState.roomCode);
+                const field = mpState.role === 'host' ? 'hostChoice' : 'guestChoice';
+                try {
+                    await updateDoc(roomRef, { [field]: slot });
+                } catch (e) {}
+            }
+
+            function computeMpActionEffect(att, def, slot, isGround) {
+                let dmg = 0;
+                let stmCost = 10;
+                let tookDown = false;
+                let stoodUp = false;
+                let subWin = false;
+                let text = '';
+
+                if (isGround) {
+                    if (slot === 1) {
+                        stmCost = 15;
+                        dmg = Math.max(7, Math.round(9 + (att.stats.str - 65) * 0.22 + Math.random() * 5));
+                        text = `${att.name} castiga no Ground & Pound (-${dmg} HP)`;
+                    } else if (slot === 2) {
+                        stmCost = 12;
+                        dmg = Math.max(5, Math.round(7 + (att.stats.bjj - 65) * 0.18 + Math.random() * 4));
+                        text = `${att.name} passa a guarda e pressiona (-${dmg} HP)`;
+                    } else if (slot === 3) {
+                        stmCost = 17;
+                        dmg = Math.max(6, Math.round(8 + (att.stats.bjj - 65) * 0.20 + Math.random() * 4));
+                        text = `${att.name} encaixa tentativa de finalização (-${dmg} HP)`;
+                        if (Math.random() < 0.45) subWin = true;
+                    } else {
+                        stmCost = 10;
+                        stoodUp = true;
+                        text = `${att.name} explode no tatame e volta em pé!`;
+                    }
+                } else {
+                    if (slot === 1) {
+                        stmCost = -4;
+                        dmg = Math.max(4, Math.round(6 + (att.stats.str - 65) * 0.14 + Math.random() * 3));
+                        text = `${att.name} pontua na trocação segura (-${dmg} HP)`;
+                    } else if (slot === 2) {
+                        stmCost = 19;
+                        if (Math.random() < 0.62) {
+                            dmg = Math.max(11, Math.round(14 + (att.stats.str - 65) * 0.28 + Math.random() * 6));
+                            text = `💥 ${att.name} acerta bomba de nocaute (-${dmg} HP)!`;
+                        } else {
+                            text = `💨 ${att.name} erra o golpe pesado no vazio!`;
+                        }
+                    } else if (slot === 3) {
+                        stmCost = 16;
+                        if (Math.random() < 0.62) {
+                            dmg = Math.max(7, Math.round(9 + (att.stats.wre - 65) * 0.18 + Math.random() * 4));
+                            tookDown = true;
+                            text = `🤼 ${att.name} aplica queda limpa (-${dmg} HP)!`;
+                        } else {
+                            text = `🛡️ ${def.name} defende a queda com sprawl!`;
+                        }
+                    } else {
+                        stmCost = 13;
+                        dmg = Math.max(7, Math.round(9 + (att.stats.str - 65) * 0.18 + Math.random() * 4));
+                        text = `⚡ ${att.name} acerta joelhada no clinch (-${dmg} HP)!`;
+                    }
+                }
+                return { dmg, stmCost, tookDown, stoodUp, subWin, text };
+            }
+
+            async function resolveMpTurnOnHost(roomRef, room) {
+                const p1 = room.hostFighter;
+                const p2 = room.guestFighter;
+                let p1Hp = room.p1Hp;
+                let p2Hp = room.p2Hp;
+                let p1Stm = room.p1Stm;
+                let p2Stm = room.p2Stm;
+                let ground = Boolean(room.ground);
+                let round = room.round || 1;
+                let clockSec = Math.max(0, (room.clockSec ?? 180) - 18);
+
+                const e1 = computeMpActionEffect(p1, p2, room.hostChoice, ground);
+                const e2 = computeMpActionEffect(p2, p1, room.guestChoice, ground);
+
+                p2Hp = Math.max(0, p2Hp - e1.dmg);
+                p1Hp = Math.max(0, p1Hp - e2.dmg);
+                p1Stm = Math.max(5, Math.min(100, p1Stm - e1.stmCost));
+                p2Stm = Math.max(5, Math.min(100, p2Stm - e2.stmCost));
+
+                if (e1.tookDown || e2.tookDown) ground = true;
+                if (e1.stoodUp || e2.stoodUp) ground = false;
+
+                const newLogs = [...(room.logs || []), `Turno ${room.turn}: ${e1.text} | ${e2.text}`];
+                let status = 'fighting';
+                let winner = null;
+                let method = null;
+
+                if (e1.subWin && p2Hp <= 36) {
+                    p2Hp = 0;
+                    status = 'finished';
+                    winner = 'host';
+                    method = 'Finalização';
+                } else if (e2.subWin && p1Hp <= 36) {
+                    p1Hp = 0;
+                    status = 'finished';
+                    winner = 'guest';
+                    method = 'Finalização';
+                } else if (p2Hp <= 0 && p1Hp <= 0) {
+                    status = 'finished';
+                    winner = p1Hp >= p2Hp ? 'host' : 'guest';
+                    method = 'Nocaute Duplo (KO)';
+                } else if (p2Hp <= 0) {
+                    status = 'finished';
+                    winner = 'host';
+                    method = 'Nocaute (KO)';
+                } else if (p1Hp <= 0) {
+                    status = 'finished';
+                    winner = 'guest';
+                    method = 'Nocaute (KO)';
+                } else if (clockSec <= 0) {
+                    if (round < 3) {
+                        round += 1;
+                        clockSec = 180;
+                        ground = false;
+                        p1Stm = Math.min(100, p1Stm + 20);
+                        p2Stm = Math.min(100, p2Stm + 20);
+                        newLogs.push(`🔔 Começa o Round ${round}!`);
+                    } else {
+                        status = 'finished';
+                        winner = p1Hp >= p2Hp ? 'host' : 'guest';
+                        method = 'Decisão dos Juízes';
+                    }
+                }
+
+                try {
+                    await updateDoc(roomRef, {
+                        status,
+                        winner,
+                        method,
+                        turn: (room.turn || 1) + 1,
+                        hostChoice: null,
+                        guestChoice: null,
+                        round,
+                        clockSec,
+                        p1Hp,
+                        p1Stm,
+                        p2Hp,
+                        p2Stm,
+                        ground,
+                        logs: newLogs.slice(-20),
+                        updatedAt: Date.now()
+                    });
+                } catch (e) {}
+            }
 
             // ==========================================
             // 1. AUDIO & WALKOUT MUSIC ENGINE
@@ -1151,20 +1816,32 @@
 
             window.setStartMode = function (mode) {
                 const isCustom = mode === 'custom';
+                const isReal = mode === 'real';
+                const isMp = mode === 'mp';
                 document.getElementById('panel-create-custom')?.classList.toggle('hidden', !isCustom);
-                document.getElementById('panel-select-real')?.classList.toggle('hidden', isCustom);
+                document.getElementById('panel-select-real')?.classList.toggle('hidden', !isReal);
+                document.getElementById('panel-mp-lobby')?.classList.toggle('hidden', !isMp);
 
                 const btnCustom = document.getElementById('btn-mode-custom');
                 const btnReal = document.getElementById('btn-mode-real');
+                const btnMp = document.getElementById('btn-mode-mp');
                 if (btnCustom) {
                     btnCustom.className = isCustom
                         ? 'arcade-btn bg-red-600 text-white border border-red-400/50 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow'
                         : 'arcade-btn bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl';
                 }
                 if (btnReal) {
-                    btnReal.className = !isCustom
+                    btnReal.className = isReal
                         ? 'arcade-btn bg-amber-500 text-slate-950 border border-amber-300/60 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow'
                         : 'arcade-btn bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl';
+                }
+                if (btnMp) {
+                    btnMp.className = isMp
+                        ? 'arcade-btn bg-sky-600 text-white border border-sky-300/60 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow'
+                        : 'arcade-btn bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-700/60 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl';
+                }
+                if (isMp) {
+                    updateMpFighterPreview();
                 }
             };
 
@@ -1309,7 +1986,7 @@
             };
 
             function initCreationScreen() {
-                const divSelects = ['select-division', 'select-real-division'];
+                const divSelects = ['select-division', 'select-real-division', 'select-mp-division'];
                 divSelects.forEach(id => {
                     const sel = document.getElementById(id);
                     if (!sel) return;
@@ -1392,6 +2069,7 @@
 
                 updateCustomPreview();
                 populateRealFightersTable();
+                onMpDivisionChange();
             }
 
             function pickDefaultOpponent() {
@@ -2414,6 +3092,11 @@
             };
 
             window.resolveKeyMoment = function (slot) {
+                if (mpState.active) {
+                    if (!fightState || fightState.over || !fightState.awaitingDecision) return;
+                    submitMpTurnChoice(slot);
+                    return;
+                }
                 if (!fightState || fightState.over || fightState.walkoutActive || !fightState.awaitingDecision) return;
 
                 const p1 = fightState.p1;
@@ -2736,6 +3419,13 @@
 
             window.closeResultModal = function () {
                 document.getElementById('result-modal').classList.add('hidden');
+                if (mpState.active) {
+                    leaveMpRoom();
+                    fightState = null;
+                    showScreen('create');
+                    setStartMode('mp');
+                    return;
+                }
                 renderHub();
                 showScreen('hub');
             };
@@ -2743,6 +3433,7 @@
             window.confirmResetCareer = function () {
                 clearFightTimers();
                 stopWalkoutMusic();
+                if (mpState.active) leaveMpRoom();
                 fightState = null;
                 career = null;
                 showScreen('create');
@@ -2750,6 +3441,7 @@
 
             window.addEventListener('DOMContentLoaded', () => {
                 initCreationScreen();
+                initFirebaseMp();
                 showScreen('create');
                 setStartMode('custom');
             });
