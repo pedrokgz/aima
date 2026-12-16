@@ -4781,6 +4781,10 @@
                     } else if (wasTitleBout && playerWasChamp) {
                         career.titleDefenses = (career.titleDefenses || 0) + 1;
                     }
+
+                    // Garante que vitórias de cinturão/defesa nunca ativem demissão ou fim de carreira acidental
+                    career.fired = false;
+                    career.lossStreak = 0;
                 } else {
                     player.losses += 1;
                     opp.wins += 1;
@@ -4846,10 +4850,9 @@
                 renderHub();
 
                 const isChampionNow = list[0] && list[0].id === player.id;
-                const isFiredNow = !isChampionNow && career.lossStreak >= 3;
-                if (isFiredNow) {
-                    career.fired = true;
-                }
+                const hasChampionLegacy = (career.beltsWon || 0) > 0 || (career.titleDefenses || 0) >= 1;
+                const isFiredNow = !playerWon && !isChampionNow && !hasChampionLegacy && career.lossStreak >= 4;
+                career.fired = Boolean(isFiredNow);
 
                 playSfx('win');
 
@@ -4900,6 +4903,7 @@
                     return;
                 }
                 if (career) {
+                    career.fired = false;
                     career.nextEventNumber = (career.nextEventNumber || 315) + 1;
                     pickDefaultOpponent();
                     generateShortNoticeCallup();
