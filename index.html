@@ -746,7 +746,8 @@
                 role: null,
                 localTurnSide: 'host',
                 lastResolvedTurn: 0,
-                unsub: null
+                unsub: null,
+                selectedHostFighter: null
             };
 
             function setMpStatusBadge(text, ok) {
@@ -1327,6 +1328,16 @@
                 return JSON.parse(JSON.stringify(list[idx] || list[0]));
             }
 
+            function resolveHostFighterForRoom(room) {
+                if (mpState.selectedHostFighter) {
+                    return JSON.parse(JSON.stringify(mpState.selectedHostFighter));
+                }
+                if (room && room.hostFighter) {
+                    return JSON.parse(JSON.stringify(room.hostFighter));
+                }
+                return getSelectedMpFighter();
+            }
+
             window.onMpSourceChange = function () {
                 const src = document.getElementById('select-mp-source')?.value || 'real';
                 const isReal = src === 'real';
@@ -1368,6 +1379,13 @@
             window.updateMpFighterPreview = function () {
                 const f = getSelectedMpFighter();
                 if (!f) return;
+                if (mpState.role === 'host') {
+                    mpState.selectedHostFighter = JSON.parse(JSON.stringify(f));
+                    if (localMpRoom) {
+                        localMpRoom.hostFighter = JSON.parse(JSON.stringify(f));
+                        localMpRoom.logs = [`🏠 Sala ${localMpRoom.code} criada por ${formatFighterDisplayName(f)}.`];
+                    }
+                }
                 const box = document.getElementById('mp-avatar-box');
                 if (box) box.innerHTML = renderAvatarHTML(f);
                 const nameEl = document.getElementById('mp-fighter-name');
@@ -1405,6 +1423,7 @@
                 mpState.role = null;
                 mpState.localTurnSide = 'host';
                 mpState.lastResolvedTurn = 0;
+                mpState.selectedHostFighter = null;
                 document.getElementById('mp-waiting-box')?.classList.add('hidden');
                 document.getElementById('mp-actions-grid')?.classList.remove('hidden');
                 showMpError('');
@@ -1446,6 +1465,9 @@
 
             function handleIncomingRoomSnapshot(room) {
                 if (!room || room.status === 'waiting') return;
+                if (mpState.role === 'host') {
+                    room.hostFighter = resolveHostFighterForRoom(room);
+                }
                 if (!fightState || fightState.mpRoomCode !== room.code) {
                     startMpFightScreen(room);
                 }
@@ -1481,6 +1503,7 @@
                 mpState.role = 'local';
                 mpState.localTurnSide = 'host';
                 mpState.lastResolvedTurn = 0;
+                mpState.selectedHostFighter = JSON.parse(JSON.stringify(p1Fighter));
 
                 handleIncomingRoomSnapshot(localMpRoom);
             };
@@ -1490,6 +1513,7 @@
                 unlockMobileAudio();
                 const code = generateRoomCode();
                 const myFighter = getSelectedMpFighter();
+                mpState.selectedHostFighter = JSON.parse(JSON.stringify(myFighter));
 
                 if (mpTransport === 'firebase' && fbUser && fbDb) {
                     const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', code);
@@ -1520,7 +1544,7 @@
                 peerInstance = new window.Peer(peerId);
 
                 peerInstance.on('open', () => {
-                    localMpRoom = buildInitialMpRoom(code, myFighter);
+                    localMpRoom = buildInitialMpRoom(code, JSON.parse(JSON.stringify(mpState.selectedHostFighter || myFighter)));
                     mpState.active = true;
                     mpState.roomCode = code;
                     mpState.role = 'host';
@@ -1536,9 +1560,13 @@
                     conn.on('data', (msg) => {
                         if (!msg || typeof msg !== 'object') return;
                         if (msg.type === 'join' && localMpRoom && localMpRoom.status === 'waiting') {
+                            localMpRoom.hostFighter = resolveHostFighterForRoom(localMpRoom);
                             localMpRoom.status = 'fighting';
                             localMpRoom.guestFighter = msg.fighter;
-                            localMpRoom.logs.push(`🔥 ${formatFighterDisplayName(msg.fighter)} entrou na sala! Luta iniciada!`);
+                            localMpRoom.logs = [
+                                `🏠 Sala ${code} criada por ${formatFighterDisplayName(localMpRoom.hostFighter)}.`,
+                                `🔥 ${formatFighterDisplayName(msg.fighter)} entrou na sala! Luta iniciada!`
+                            ];
                             conn.send({ type: 'state', room: localMpRoom });
                             handleIncomingRoomSnapshot(localMpRoom);
                         } else if (msg.type === 'choice' && localMpRoom) {
@@ -1671,10 +1699,11 @@
                 clearFightTimers();
                 stopWalkoutMusic();
 
-                const p1Data = room.hostFighter;
-                const p2Data = room.guestFighter;
                 const isHost = mpState.role === 'host' || mpState.role === 'local';
                 const isLocal = mpState.role === 'local';
+                const p1Data = isHost ? resolveHostFighterForRoom(room) : room.hostFighter;
+                const p2Data = room.guestFighter;
+                room.hostFighter = p1Data;
 
                 fightState = {
                     mpRoomCode: room.code,
@@ -1741,6 +1770,22 @@
                 if (!fightState) return;
                 const prevP1Hp = fightState.p1.hp;
                 const prevP2Hp = fightState.p2.hp;
+
+                if (room.hostFighter) {
+                    fightState.p1.data = room.hostFighter;
+                    fightState.p1.name = formatFighterDisplayName(room.hostFighter);
+                }
+                if (room.guestFighter) {
+                    fightState.p2.data = room.guestFighter;
+                    fightState.p2.name = formatFighterDisplayName(room.guestFighter);
+                }
+
+                const isHost = mpState.role === 'host' || mpState.role === 'local';
+                const isLocal = mpState.role === 'local';
+                if (fightState.p1.data && fightState.p2.data) {
+                    document.getElementById('hud-p1-name').textContent = `${fightState.p1.data.country} ${fightState.p1.name} ${isLocal ? '(P1)' : (isHost ? '(Você)' : '')}`;
+                    document.getElementById('hud-p2-name').textContent = `${fightState.p2.data.country} ${fightState.p2.name} ${isLocal ? '(P2)' : (!isHost ? '(Você)' : '')}`;
+                }
 
                 fightState.round = room.round || 1;
                 fightState.clockSec = room.clockSec ?? 180;
@@ -1949,7 +1994,8 @@
             }
 
             async function resolveMpTurnOnHost(roomRef, room) {
-                const p1 = room.hostFighter;
+                const p1 = resolveHostFighterForRoom(room);
+                room.hostFighter = p1;
                 const p2 = room.guestFighter;
                 let p1Hp = room.p1Hp;
                 let p2Hp = room.p2Hp;
@@ -2014,6 +2060,7 @@
 
                 try {
                     const updates = {
+                        hostFighter: p1,
                         status,
                         winner,
                         method,
@@ -4157,110 +4204,51 @@
                     if (fightState.walkoutActive) {
                         if (fightState.walkoutStage === 'opp') {
                             fightState.p2.x += (fightState.p2.walkTargetX - fightState.p2.x) * 0.045;
-                            fightState.p2.animPose = Math.abs(fightState.p2.x - fightState.p2.walkTargetX) > 0.015 ? 'walk' : 'guard';
-                        } else {
-                            fightState.p2.x += (fightState.p2.walkTargetX - fightState.p2.x) * 0.08;
-                            fightState.p2.animPose = 'guard';
+                            fightState.p2.animPose = Math.abs(fightState.p2.x - fightState.p2.walkTargetX) > 0.01 ? 'walk' : 'idle';
+                        } else if (fightState.walkoutStage === 'player') {
                             fightState.p1.x += (fightState.p1.walkTargetX - fightState.p1.x) * 0.045;
-                            fightState.p1.animPose = Math.abs(fightState.p1.x - fightState.p1.walkTargetX) > 0.015 ? 'walk' : 'guard';
+                            fightState.p1.animPose = Math.abs(fightState.p1.x - fightState.p1.walkTargetX) > 0.01 ? 'walk' : 'idle';
                         }
-                    } else {
-                        const targetX1 = fightState.p1.ground ? 0.45 : fightState.p1.baseX;
-                        const targetX2 = fightState.p2.ground ? 0.55 : fightState.p2.baseX;
-                        fightState.p1.x += (targetX1 - fightState.p1.x) * 0.22;
-                        fightState.p2.x += (targetX2 - fightState.p2.x) * 0.22;
-
-                        if (fightState.p1.jumpY > 0) fightState.p1.jumpY = Math.max(0, fightState.p1.jumpY - 1.6);
-                        if (fightState.p2.jumpY > 0) fightState.p2.jumpY = Math.max(0, fightState.p2.jumpY - 1.6);
-
-                        if (fightState.p1.animTimer > 0) {
-                            fightState.p1.animTimer -= 1;
-                            if (fightState.p1.animTimer === 0) {
-                                fightState.p1.animPose = fightState.p1.guarding ? 'guard' : 'idle';
+                    } else if (!fightState.over) {
+                        [fightState.p1, fightState.p2].forEach((fObj, idx) => {
+                            if (fObj.jumpY && fObj.jumpY > 0) {
+                                fObj.jumpY = Math.max(0, fObj.jumpY - 3.6);
                             }
-                        }
-                        if (fightState.p2.animTimer > 0) {
-                            fightState.p2.animTimer -= 1;
-                            if (fightState.p2.animTimer === 0) {
-                                fightState.p2.animPose = fightState.p2.guarding ? 'guard' : 'idle';
+                            if (fObj.animTimer > 0) {
+                                fObj.animTimer -= 1;
+                                if (fObj.animTimer === 0) {
+                                    fObj.animPose = 'idle';
+                                }
+                            } else if (!fObj.ground) {
+                                const sway = Math.sin(Date.now() / 520 + idx * 2.1) * 0.025;
+                                const desiredX = fObj.baseX + sway;
+                                fObj.x += (desiredX - fObj.x) * 0.14;
                             }
-                        }
+                        });
                     }
+
                     renderOctagonCanvas();
                     fightAnimFrame = requestAnimationFrame(step);
                 };
                 fightAnimFrame = requestAnimationFrame(step);
             }
 
-            function runAutoTurnPhase() {
-                if (fightSimInterval) clearInterval(fightSimInterval);
-                if (!fightState || fightState.over || fightState.walkoutActive) return;
-
-                fightState.awaitingDecision = false;
-                fightState.autoStepsLeft = 2;
-                setDecisionButtonsEnabled(false, false);
-
-                const pill = document.getElementById('sim-status-pill');
-                if (pill) {
-                    pill.textContent = '⚡ Trocação automática em andamento...';
-                    pill.className = 'absolute bottom-3 left-1/2 -translate-x-1/2 bg-[#090d16]/90 border border-sky-500/60 rounded-full px-4 py-1 text-[11px] font-extrabold text-sky-300 shadow-lg whitespace-nowrap';
-                }
-
-                const tickAuto = () => {
-                    if (!fightState || fightState.over) {
-                        clearInterval(fightSimInterval);
-                        fightSimInterval = null;
-                        return;
-                    }
-                    simulateAutoExchange();
-                    if (fightState.over) {
-                        clearInterval(fightSimInterval);
-                        fightSimInterval = null;
-                        return;
-                    }
-                    fightState.autoStepsLeft -= 1;
-                    if (fightState.autoStepsLeft <= 0) {
-                        clearInterval(fightSimInterval);
-                        fightSimInterval = null;
-                        enterKeyDecisionMoment();
-                    }
-                };
-
-                tickAuto();
-                if (!fightState.over && fightState.autoStepsLeft > 0) {
-                    fightSimInterval = setInterval(tickAuto, 1050);
-                }
-            }
-
-            function enterKeyDecisionMoment() {
-                if (!fightState || fightState.over) return;
-                fightState.awaitingDecision = true;
-                setDecisionButtonsEnabled(true, true);
-
-                const pill = document.getElementById('sim-status-pill');
-                if (pill) {
-                    pill.textContent = '🔥 MOMENTO DECISIVO — ESCOLHA SUA AÇÃO!';
-                    pill.className = 'absolute bottom-3 left-1/2 -translate-x-1/2 bg-amber-500 text-slate-950 border border-amber-200 rounded-full px-4 py-1 text-[11px] font-black shadow-lg whitespace-nowrap';
-                }
-            }
-
-            function beginFightSimulationAfterWalkout() {
+            function beginActiveFightSimulation() {
                 if (!fightState || fightState.over) return;
                 fightState.walkoutActive = false;
                 fightState.walkoutStage = 'done';
-                fightState.p1.x = fightState.p1.baseX;
-                fightState.p2.x = fightState.p2.baseX;
+                fightState.p1.x = 0.36;
+                fightState.p1.baseX = 0.36;
                 fightState.p1.animPose = 'idle';
+                fightState.p2.x = 0.64;
+                fightState.p2.baseX = 0.64;
                 fightState.p2.animPose = 'idle';
-
-                const banner = document.getElementById('walkout-banner');
-                if (banner) banner.classList.add('hidden');
-
+                document.getElementById('walkout-banner')?.classList.add('hidden');
                 playWalkoutSong(UFC_FIGHT_THEME_SONG, true);
                 playSfx('bell');
-                appendFightLog(`🔔 Round ${fightState.round}/${fightState.maxRounds} iniciado!`, 'text-amber-300 font-bold');
-                updateFightHUD();
-                runAutoTurnPhase();
+                appendFightLog(`🔔 Round ${fightState.round} iniciado!`, 'text-amber-300 font-bold');
+
+                triggerNextKeyMoment();
             }
 
             window.finishWalkoutIntro = function () {
@@ -4269,53 +4257,51 @@
                     clearTimeout(fightState.walkoutTimer);
                     fightState.walkoutTimer = null;
                 }
-                beginFightSimulationAfterWalkout();
+                if (fightState.walkoutStage === 'opp') {
+                    startPlayerWalkoutStage();
+                } else {
+                    beginActiveFightSimulation();
+                }
             };
+
+            function startPlayerWalkoutStage() {
+                if (!fightState || !fightState.walkoutActive) return;
+                fightState.walkoutStage = 'player';
+                fightState.p1.x = 0.08;
+                fightState.p1.walkTargetX = 0.36;
+                fightState.p1.animPose = 'walk';
+                const pSong = getFighterWalkoutSong(fightState.playerRef);
+                document.getElementById('walkout-song-label').textContent = `Seu Lutador (${fightState.p1.name}): ${pSong.title}`;
+                playWalkoutSong(pSong, false);
+
+                fightState.walkoutTimer = setTimeout(() => {
+                    if (fightState && fightState.walkoutActive && fightState.walkoutStage === 'player') {
+                        beginActiveFightSimulation();
+                    }
+                }, 6200);
+            }
 
             window.startFight = function () {
                 if (!career) return;
                 unlockMobileAudio();
-
-                if (mpState.active) {
-                    if (mpTransport === 'firebase' && fbDb && mpState.roomCode) {
-                        const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', mpState.roomCode);
-                        getDoc(roomRef).then(snap => {
-                            if (snap.exists()) {
-                                handleIncomingRoomSnapshot(snap.data());
-                            }
-                        });
-                        return;
-                    }
-                    if (localMpRoom) {
-                        handleIncomingRoomSnapshot(localMpRoom);
-                        return;
-                    }
-                }
-
                 const player = getPlayer();
                 const list = career.rosters[career.division] || [];
                 const opp = list.find(f => f.id === selectedOpponentId) || list.find(f => f.id !== player.id);
                 if (!player || !opp) return;
-                selectedOpponentId = opp.id;
-                syncPlayerBoutInCurrentEvent();
-
-                const pRank = list.findIndex(f => f.id === player.id);
-                const oppRank = list.findIndex(f => f.id === opp.id);
-                const isTitleBout = pRank === 0 || oppRank === 0;
-                const totalRounds = isTitleBout ? 5 : 3;
 
                 clearFightTimers();
-                stopWalkoutMusic();
-
-                const energyFactor = 0.68 + (career.energy / 100) * 0.32;
-                const oppSong = getFighterWalkoutSong(opp);
-                const playerSong = getFighterWalkoutSong(player);
+                const pIdx = list.findIndex(f => f.id === player.id);
+                const oIdx = list.findIndex(f => f.id === opp.id);
+                const isTitleBout = pIdx === 0 || oIdx === 0;
+                const energyFactor = Math.max(0.65, career.energy / 100);
+                const oppName = formatFighterDisplayName(opp);
+                const playerName = formatFighterDisplayName(player);
 
                 fightState = {
                     playerRef: player,
                     oppRef: opp,
                     isTitleBout,
-                    maxRounds: totalRounds,
+                    maxRounds: isTitleBout ? 5 : 3,
                     round: 1,
                     clockSec: 180,
                     walkoutActive: true,
@@ -4330,27 +4316,27 @@
                     matShockwave: 0,
                     over: false,
                     p1: {
-                        name: formatFighterDisplayName(player),
+                        name: playerName,
                         data: player,
                         hp: 100,
-                        stm: Math.max(45, career.energy),
-                        x: 0.14,
+                        stm: Math.max(45, Math.min(100, career.energy)),
+                        x: 0.92,
                         y: 0.62,
                         jumpY: 0,
-                        walkTargetX: 0.36,
+                        walkTargetX: 0.64,
                         baseX: 0.36,
                         ground: false,
                         guarding: false,
-                        animPose: 'idle',
+                        animPose: 'walk',
                         animTimer: 0,
-                        energyFactor: energyFactor
+                        energyFactor
                     },
                     p2: {
-                        name: formatFighterDisplayName(opp),
+                        name: oppName,
                         data: opp,
                         hp: 100,
                         stm: 100,
-                        x: 0.86,
+                        x: 0.92,
                         y: 0.62,
                         jumpY: 0,
                         walkTargetX: 0.64,
@@ -4363,537 +4349,492 @@
                     }
                 };
 
-                document.getElementById('hud-p1-name').textContent = `${player.country} ${formatFighterDisplayName(player)}`;
-                document.getElementById('hud-p2-name').textContent = `${opp.country} ${formatFighterDisplayName(opp)}`;
+                document.getElementById('hud-p1-name').textContent = `${player.country} ${playerName}`;
+                document.getElementById('hud-p2-name').textContent = `${opp.country} ${oppName}`;
                 document.getElementById('fight-log').innerHTML = '';
-
-                const banner = document.getElementById('walkout-banner');
-                const songLabel = document.getElementById('walkout-song-label');
-                if (banner && songLabel) {
-                    banner.classList.remove('hidden');
-                    songLabel.textContent = `🔴 Caminhando para o octógono: ${formatFighterDisplayName(opp)} — ${oppSong.title}`;
-                }
-
                 setDecisionButtonsEnabled(false, false);
-                showScreen('fight');
                 updateFightHUD();
+                showScreen('fight');
                 startOctagonLoop();
 
-                playWalkoutSong(oppSong, false);
+                const oSong = getFighterWalkoutSong(opp);
+                document.getElementById('walkout-banner').classList.remove('hidden');
+                document.getElementById('walkout-song-label').textContent = `Adversário (${oppName}): ${oSong.title}`;
+                document.getElementById('sim-status-pill').textContent = '🎵 Entrada no octógono...';
+                playWalkoutSong(oSong, false);
 
                 fightState.walkoutTimer = setTimeout(() => {
-                    if (!fightState || !fightState.walkoutActive || fightState.over) return;
-                    fightState.walkoutStage = 'player';
-                    fightState.p2.x = fightState.p2.walkTargetX;
-                    fightState.p1.x = 0.14;
-                    if (songLabel) {
-                        songLabel.textContent = `🔵 Entrada de ${formatFighterDisplayName(player)} — ${playerSong.title}`;
+                    if (fightState && fightState.walkoutActive && fightState.walkoutStage === 'opp') {
+                        startPlayerWalkoutStage();
                     }
-                    playWalkoutSong(playerSong, false);
-
-                    fightState.walkoutTimer = setTimeout(() => {
-                        if (!fightState || !fightState.walkoutActive || fightState.over) return;
-                        beginFightSimulationAfterWalkout();
-                    }, 3600);
-                }, 3600);
+                }, 6200);
             };
 
-            function advanceClockAndRounds(elapsedSec = 14) {
+            function triggerNextKeyMoment() {
                 if (!fightState || fightState.over) return;
-                fightState.clockSec -= elapsedSec;
+                fightState.awaitingDecision = true;
+                fightState.p1.guarding = false;
+                fightState.p2.guarding = false;
+                setDecisionButtonsEnabled(true, true);
+                const pill = document.getElementById('sim-status-pill');
+                if (pill) {
+                    pill.textContent = (fightState.p1.ground || fightState.p2.ground)
+                        ? '🥋 LUTA NO CHÃO — ESCOLHA SUA AÇÃO!'
+                        : '⚡ MOMENTO DECISIVO — ESCOLHA SUA AÇÃO!';
+                    pill.className = 'absolute bottom-3 left-1/2 -translate-x-1/2 bg-amber-500 text-slate-950 border border-amber-200 rounded-full px-4 py-1 text-[11px] font-black shadow-lg whitespace-nowrap';
+                }
+            }
+
+            function runAutoExchangeSteps(stepsRemaining) {
+                if (!fightState || fightState.over) return;
+                if (stepsRemaining <= 0) {
+                    triggerNextKeyMoment();
+                    return;
+                }
+
+                fightState.awaitingDecision = false;
+                setDecisionButtonsEnabled(false, false);
+                const pill = document.getElementById('sim-status-pill');
+                if (pill) {
+                    pill.textContent = '⚡ Simulação em tempo real...';
+                    pill.className = 'absolute bottom-3 left-1/2 -translate-x-1/2 bg-[#090d16]/90 border border-slate-600/80 rounded-full px-4 py-1 text-[11px] font-extrabold text-sky-300 shadow-lg whitespace-nowrap';
+                }
+
+                fightSimInterval = setInterval(() => {
+                    if (!fightState || fightState.over) {
+                        clearFightTimers();
+                        return;
+                    }
+                    simulateOneExchangeStep(false, null);
+                    if (fightState.over) {
+                        clearFightTimers();
+                        return;
+                    }
+                    stepsRemaining -= 1;
+                    if (stepsRemaining <= 0) {
+                        clearFightTimers();
+                        triggerNextKeyMoment();
+                    }
+                }, 1150);
+            }
+
+            function simulateOneExchangeStep(isPlayerKeyMoment, playerSlot) {
+                if (!fightState || fightState.over) return;
+                const { p1, p2 } = fightState;
+                const diff = getDifficultyConfig();
+                const isGround = p1.ground || p2.ground;
+
+                const aiSlot = 1 + Math.floor(Math.random() * 4);
+                const slot1 = isPlayerKeyMoment ? playerSlot : (1 + Math.floor(Math.random() * 4));
+                const slot2 = aiSlot;
+
+                p1.guarding = false;
+                p2.guarding = false;
+
+                const p1Att = isGround
+                    ? (slot1 === 1 ? 'gnp' : (slot1 === 2 ? 'pass' : (slot1 === 3 ? 'sub' : 'standup')))
+                    : (slot1 === 1 ? 'safe' : (slot1 === 2 ? 'power' : (slot1 === 3 ? 'takedown' : 'clinch')));
+
+                const p2Att = isGround
+                    ? (slot2 === 1 ? 'gnp' : (slot2 === 2 ? 'pass' : (slot2 === 3 ? 'sub' : 'standup')))
+                    : (slot2 === 1 ? 'safe' : (slot2 === 2 ? 'power' : (slot2 === 3 ? 'takedown' : 'clinch')));
+
+                const resolveSingleSide = (att, def, mode, isPlayerAttacker) => {
+                    const hitBias = isPlayerAttacker ? diff.playerHitBias : diff.aiHitBias;
+                    const dmgMult = isPlayerAttacker ? diff.playerDmgMult : diff.aiDmgMult;
+                    const stmFactor = Math.max(0.55, att.stm / 100);
+                    const eFactor = isPlayerAttacker ? att.energyFactor : 1.0;
+
+                    if (mode === 'standup') {
+                        att.stm = Math.max(5, att.stm - 10);
+                        if (Math.random() < 0.72 + hitBias * 0.5) {
+                            p1.ground = false;
+                            p2.ground = false;
+                            att.x = isPlayerAttacker ? 0.42 : 0.58;
+                            def.x = isPlayerAttacker ? 0.58 : 0.42;
+                            att.jumpY = 12;
+                            att.animPose = 'kick';
+                            att.animTimer = 14;
+                            playSfx('guard');
+                            appendFightLog(`🧍 ${att.name} explode no tatame e volta em pé!`, isPlayerAttacker ? 'text-emerald-300' : 'text-amber-200');
+                            spawnFloatingText(isPlayerAttacker ? 0.42 : 0.58, 'EM PÉ!', '#34d399', 0.35);
+                        } else {
+                            att.stm = Math.max(5, att.stm - 8);
+                            appendFightLog(`🤼 ${def.name} mantém a pressão e impede a levantada de ${att.name}.`, 'text-slate-400');
+                        }
+                        return;
+                    }
+
+                    if (mode === 'pass') {
+                        att.stm = Math.max(5, att.stm - 12);
+                        const passChance = Math.min(0.92, Math.max(0.35, 0.64 + (att.data.stats.bjj - def.data.stats.bjj) * 0.012 + hitBias));
+                        if (Math.random() < passChance) {
+                            const dmg = Math.max(5, Math.round((7 + (att.data.stats.bjj - 65) * 0.18 + Math.random() * 4) * stmFactor * eFactor * dmgMult));
+                            def.hp = Math.max(0, def.hp - dmg);
+                            def.stm = Math.max(5, def.stm - 10);
+                            att.animPose = 'strike';
+                            att.animTimer = 14;
+                            def.animPose = 'hurt';
+                            def.animTimer = 14;
+                            fightState.shake = 7;
+                            playSfx('hit');
+                            appendFightLog(`🥋 ${att.name} passa a guarda e estabiliza a montada (-${dmg} HP)!`, isPlayerAttacker ? 'text-amber-300 font-semibold' : 'text-rose-300');
+                            spawnFloatingText(isPlayerAttacker ? 0.62 : 0.38, `MONTADA -${dmg}`, '#fbbf24', 0.33);
+                        } else {
+                            appendFightLog(`🛡️ ${def.name} repõe a meia-guarda e segura o avanço de ${att.name}.`, 'text-slate-400');
+                        }
+                        return;
+                    }
+
+                    if (mode === 'sub') {
+                        att.stm = Math.max(5, att.stm - 18);
+                        const bjjDiff = (att.data.stats.bjj - def.data.stats.bjj) * 0.014;
+                        const subChance = Math.min(0.85, Math.max(0.18, 0.42 + bjjDiff + hitBias));
+                        if (Math.random() < subChance) {
+                            if (def.hp <= 34 || Math.random() < 0.28) {
+                                def.hp = 0;
+                                fightState.shake = 14;
+                                fightState.flashAlpha = 0.22;
+                                playSfx('takedown');
+                                appendFightLog(`🔒 FINALIZAÇÃO! ${att.name} encaixa o estrangulamento e ${def.name} bate em desistência!`, isPlayerAttacker ? 'text-purple-300 font-bold' : 'text-rose-400 font-bold');
+                                spawnFloatingText(isPlayerAttacker ? 0.62 : 0.38, 'FINALIZAÇÃO!', '#c084fc', 0.30);
+                            } else {
+                                const dmg = Math.max(7, Math.round((9 + (att.data.stats.bjj - 65) * 0.2 + Math.random() * 4) * stmFactor * eFactor * dmgMult));
+                                def.hp = Math.max(0, def.hp - dmg);
+                                def.stm = Math.max(5, def.stm - 14);
+                                fightState.shake = 8;
+                                playSfx('takedown');
+                                appendFightLog(`🔒 ${att.name} aperta uma chave de finalização justa (-${dmg} HP)!`, isPlayerAttacker ? 'text-purple-300' : 'text-rose-300');
+                                spawnFloatingText(isPlayerAttacker ? 0.62 : 0.38, `SUB -${dmg}`, '#c084fc', 0.33);
+                            }
+                        } else {
+                            appendFightLog(`😮‍💨 ${def.name} defende a finalização no último segundo!`, 'text-slate-400');
+                        }
+                        return;
+                    }
+
+                    if (mode === 'gnp') {
+                        att.stm = Math.max(5, att.stm - 15);
+                        const dmg = Math.max(7, Math.round((10 + (att.data.stats.str - 65) * 0.22 + Math.random() * 5) * stmFactor * eFactor * dmgMult));
+                        def.hp = Math.max(0, def.hp - dmg);
+                        att.animPose = 'strike';
+                        att.animTimer = 14;
+                        def.animPose = 'hurt';
+                        def.animTimer = 14;
+                        fightState.shake = 9;
+                        playSfx('hit');
+                        appendFightLog(`👊 ${att.name} solta Ground & Pound pesado (-${dmg} HP)!`, isPlayerAttacker ? 'text-sky-300 font-semibold' : 'text-rose-300');
+                        spawnImpactSparks(isPlayerAttacker ? 0.62 : 0.38, isPlayerAttacker ? '#38bdf8' : '#f87171', 0.56, 12);
+                        spawnFloatingText(isPlayerAttacker ? 0.62 : 0.38, `-${dmg} HP`, isPlayerAttacker ? '#38bdf8' : '#f87171', 0.34);
+                        return;
+                    }
+
+                    if (mode === 'takedown') {
+                        att.stm = Math.max(5, att.stm - 16);
+                        att.x = isPlayerAttacker ? 0.54 : 0.46;
+                        att.animPose = 'takedown_dive';
+                        att.animTimer = 18;
+                        const tdChance = Math.min(0.92, Math.max(0.25, 0.58 + (att.data.stats.wre - def.data.stats.wre) * 0.015 + hitBias));
+                        if (Math.random() < tdChance) {
+                            p1.ground = true;
+                            p2.ground = true;
+                            fightState.matShockwave = 1.0;
+                            const dmg = Math.max(6, Math.round((8 + (att.data.stats.wre - 65) * 0.16 + Math.random() * 4) * stmFactor * eFactor * dmgMult));
+                            def.hp = Math.max(0, def.hp - dmg);
+                            def.stm = Math.max(5, def.stm - 10);
+                            def.animPose = 'hurt';
+                            def.animTimer = 16;
+                            fightState.shake = 10;
+                            playSfx('takedown');
+                            appendFightLog(`🤼 ${att.name} aplica queda limpa e leva a luta para o chão (-${dmg} HP)!`, isPlayerAttacker ? 'text-amber-300 font-semibold' : 'text-rose-300');
+                            spawnImpactSparks(isPlayerAttacker ? 0.62 : 0.38, '#fbbf24', 0.64, 14);
+                            spawnFloatingText(isPlayerAttacker ? 0.62 : 0.38, `QUEDA -${dmg}`, '#fbbf24', 0.34);
+                        } else {
+                            def.stm = Math.max(5, def.stm - 5);
+                            def.animPose = 'guard';
+                            def.animTimer = 14;
+                            playSfx('guard');
+                            appendFightLog(`🛡️ ${def.name} defende a queda com ótimo sprawl!`, 'text-slate-400');
+                            spawnFloatingText(isPlayerAttacker ? 0.62 : 0.38, 'SPRAWL!', '#94a3b8', 0.35);
+                        }
+                        return;
+                    }
+
+                    if (mode === 'clinch') {
+                        att.stm = Math.max(5, att.stm - 13);
+                        att.x = isPlayerAttacker ? 0.52 : 0.48;
+                        att.jumpY = 10;
+                        att.animPose = 'kick';
+                        att.animTimer = 15;
+                        const clChance = Math.min(0.92, Math.max(0.30, 0.66 + (att.data.stats.wre - def.data.stats.wre) * 0.01 + hitBias));
+                        if (Math.random() < clChance) {
+                            const dmg = Math.max(7, Math.round((9 + (att.data.stats.str - 65) * 0.18 + Math.random() * 4) * stmFactor * eFactor * dmgMult));
+                            def.hp = Math.max(0, def.hp - dmg);
+                            def.stm = Math.max(5, def.stm - 9);
+                            def.animPose = 'hurt';
+                            def.animTimer = 15;
+                            fightState.shake = 8;
+                            playSfx('hit');
+                            appendFightLog(`⚡ ${att.name} pressiona no clinch e acerta joelhada firme (-${dmg} HP)!`, isPlayerAttacker ? 'text-purple-300 font-semibold' : 'text-rose-300');
+                            spawnImpactSparks(isPlayerAttacker ? 0.62 : 0.38, '#c084fc', 0.48, 12);
+                            spawnFloatingText(isPlayerAttacker ? 0.62 : 0.38, `-${dmg} HP`, '#c084fc', 0.34);
+                        } else {
+                            playSfx('guard');
+                            appendFightLog(`🤼 ${def.name} gira no clinch e trava a joelhada de ${att.name}.`, 'text-slate-400');
+                        }
+                        return;
+                    }
+
+                    if (mode === 'power') {
+                        att.stm = Math.max(5, att.stm - 19);
+                        att.x = isPlayerAttacker ? 0.54 : 0.46;
+                        att.animPose = 'heavy_strike';
+                        att.animTimer = 18;
+                        const pwrChance = Math.min(0.88, Math.max(0.25, 0.56 + (att.data.stats.str - def.data.stats.chin) * 0.012 + hitBias));
+                        if (Math.random() < pwrChance) {
+                            const isCrit = Math.random() < 0.24;
+                            const rawDmg = (14 + (att.data.stats.str - 65) * 0.28 + Math.random() * 6) * (isCrit ? 1.35 : 1.0);
+                            const dmg = Math.max(11, Math.round(rawDmg * stmFactor * eFactor * dmgMult));
+                            def.hp = Math.max(0, def.hp - dmg);
+                            def.stm = Math.max(5, def.stm - 11);
+                            def.animPose = 'hurt';
+                            def.animTimer = 18;
+                            fightState.shake = isCrit ? 15 : 11;
+                            if (isCrit) fightState.flashAlpha = 0.22;
+                            playSfx('hit');
+                            appendFightLog(
+                                isCrit
+                                    ? `💥🔥 BOMBA DE NOCAUTE! ${att.name} conecta golpe limpo (-${dmg} HP)!`
+                                    : `💥 ${att.name} acerta golpe pesado de nocaute (-${dmg} HP)!`,
+                                isPlayerAttacker ? 'text-red-400 font-bold' : 'text-rose-400 font-bold'
+                            );
+                            spawnImpactSparks(isPlayerAttacker ? 0.62 : 0.38, isCrit ? '#facc15' : '#ef4444', 0.46, isCrit ? 20 : 14);
+                            spawnFloatingText(isPlayerAttacker ? 0.62 : 0.38, isCrit ? `CRÍTICO -${dmg}` : `-${dmg} HP`, isCrit ? '#facc15' : '#f87171', 0.32);
+                        } else {
+                            def.animPose = 'guard';
+                            def.animTimer = 12;
+                            playSfx('guard');
+                            appendFightLog(`💨 ${att.name} solta o golpe pesado no vazio!`, 'text-slate-400');
+                            spawnFloatingText(isPlayerAttacker ? 0.62 : 0.38, 'ERROU!', '#94a3b8', 0.35);
+                        }
+                        return;
+                    }
+
+                    // Trocação segura (mode === 'safe')
+                    att.stm = Math.min(100, att.stm + 3);
+                    att.x = isPlayerAttacker ? 0.49 : 0.51;
+                    att.animPose = 'strike';
+                    att.animTimer = 14;
+                    const safeChance = Math.min(0.95, Math.max(0.45, 0.78 + hitBias));
+                    if (Math.random() < safeChance) {
+                        const dmg = Math.max(4, Math.round((6 + (att.data.stats.str - 65) * 0.14 + Math.random() * 3) * stmFactor * eFactor * dmgMult));
+                        def.hp = Math.max(0, def.hp - dmg);
+                        def.animPose = 'hurt';
+                        def.animTimer = 12;
+                        fightState.shake = 6;
+                        playSfx('hit');
+                        appendFightLog(`🛡️ ${att.name} pontua com jabs e chutes baixos (-${dmg} HP).`, isPlayerAttacker ? 'text-sky-300' : 'text-rose-300');
+                        spawnImpactSparks(isPlayerAttacker ? 0.62 : 0.38, isPlayerAttacker ? '#38bdf8' : '#f87171', 0.48, 8);
+                        spawnFloatingText(isPlayerAttacker ? 0.62 : 0.38, `-${dmg} HP`, isPlayerAttacker ? '#38bdf8' : '#f87171', 0.35);
+                    } else {
+                        def.animPose = 'guard';
+                        def.animTimer = 11;
+                        playSfx('guard');
+                        appendFightLog(`🛡️ ${def.name} absorve e bloqueia a trocação cautelosa de ${att.name}.`, 'text-slate-400');
+                    }
+                };
+
+                resolveSingleSide(p1, p2, p1Att, true);
+                if (p2.hp > 0) {
+                    resolveSingleSide(p2, p1, p2Att, false);
+                }
+
+                fightState.clockSec = Math.max(0, fightState.clockSec - 18);
+                updateFightHUD();
+
+                if (p2.hp <= 0 || p1.hp <= 0) {
+                    const playerWon = p2.hp <= 0 && p1.hp > 0;
+                    const drawKo = p2.hp <= 0 && p1.hp <= 0;
+                    const method = drawKo ? 'Nocaute Duplo (KO)' : 'Nocaute / Interrupção (KO/TKO)';
+                    finishFight(playerWon ? 'win' : (drawKo ? 'draw' : 'loss'), method);
+                    return;
+                }
+
                 if (fightState.clockSec <= 0) {
                     if (fightState.round < fightState.maxRounds) {
                         fightState.round += 1;
                         fightState.clockSec = 180;
-                        fightState.p1.ground = false;
-                        fightState.p2.ground = false;
-                        fightState.p1.guarding = false;
-                        fightState.p2.guarding = false;
-                        fightState.p1.stm = Math.min(100, fightState.p1.stm + 22);
-                        fightState.p2.stm = Math.min(100, fightState.p2.stm + 22);
-                        playSfx('bell');
-                        appendFightLog(`🔔 Fim do round! Começa o Round ${fightState.round}/${fightState.maxRounds}.`, 'text-amber-300 font-bold');
-                    } else {
-                        fightState.clockSec = 0;
-                        const p1Score = fightState.p1.hp + fightState.p1.stm * 0.15;
-                        const p2Score = fightState.p2.hp + fightState.p2.stm * 0.15;
-                        finishFight(p1Score >= p2Score, 'Decisão dos Juízes');
-                    }
-                }
-            }
-
-            function simulateAutoExchange() {
-                if (!fightState || fightState.over) return;
-                const { p1, p2 } = fightState;
-                const diffCfg = getDifficultyConfig();
-                const isGround = p1.ground || p2.ground;
-
-                p1.stm = Math.min(100, p1.stm + 3);
-                p2.stm = Math.min(100, p2.stm + 3);
-
-                if (isGround) {
-                    const p1OnTop = p1.ground && !p2.ground ? true : (!p1.ground && p2.ground ? false : p1.data.stats.bjj >= p2.data.stats.bjj);
-                    const topF = p1OnTop ? p1 : p2;
-                    const botF = p1OnTop ? p2 : p1;
-                    const topIsP1 = p1OnTop;
-
-                    if (Math.random() < 0.24) {
                         p1.ground = false;
                         p2.ground = false;
-                        botF.jumpY = 8;
-                        appendFightLog(`🧍 ${botF.name} raspa/levanta e a luta volta em pé!`, 'text-emerald-300');
+                        p1.x = 0.36;
+                        p2.x = 0.64;
+                        p1.stm = Math.min(100, p1.stm + 20);
+                        p2.stm = Math.min(100, p2.stm + 20);
+                        playSfx('bell');
+                        appendFightLog(`🔔 Começa o Round ${fightState.round}!`, 'text-amber-300 font-bold');
+                        updateFightHUD();
                     } else {
-                        const subChance = 0.08 + (topF.data.stats.bjj - botF.data.stats.bjj) * 0.004;
-                        if (botF.hp <= 34 && Math.random() < subChance) {
-                            finishFight(topIsP1, 'Finalização no Solo');
-                            return;
-                        }
-                        const gnpDmg = Math.max(3, Math.round((5 + (topF.data.stats.bjj - 68) * 0.14) * topF.energyFactor * (topIsP1 ? diffCfg.playerDmgMult : diffCfg.aiDmgMult)));
-                        botF.hp = Math.max(0, botF.hp - gnpDmg);
-                        topF.stm = Math.max(5, topF.stm - 6);
-                        topF.animPose = 'strike';
-                        topF.animTimer = 11;
-                        botF.animPose = 'hurt';
-                        botF.animTimer = 11;
-                        fightState.shake = 5;
-                        spawnImpactSparks(botF.x, topIsP1 ? '#38bdf8' : '#f87171', 0.62, 7);
-                        spawnFloatingText(botF.x, `-${gnpDmg}`, '#fbbf24', 0.45);
-                        playSfx('hit');
-                        appendFightLog(`🥋 ${topF.name} trabalha por cima no solo (-${gnpDmg} HP em ${botF.name}).`);
-                    }
-                } else {
-                    const p1WreBias = (p1.data.stats.wre - p1.data.stats.str) * 0.005;
-                    const p2WreBias = (p2.data.stats.wre - p2.data.stats.str) * 0.005;
-
-                    if (Math.random() < Math.max(0.10, 0.20 + p1WreBias)) {
-                        const tdChance = Math.min(0.85, Math.max(0.25, 0.52 + (p1.data.stats.wre - p2.data.stats.wre) * 0.012 + diffCfg.playerHitBias));
-                        if (Math.random() < tdChance) {
-                            p1.ground = true;
-                            p2.ground = true;
-                            p1.x = 0.47;
-                            p2.x = 0.54;
-                            p1.animPose = 'takedown_dive';
-                            p1.animTimer = 18;
-                            p2.animPose = 'hurt';
-                            p2.animTimer = 18;
-                            p1.stm = Math.max(5, p1.stm - 7);
-                            fightState.shake = 7;
-                            fightState.matShockwave = 1;
-                            playSfx('takedown');
-                            appendFightLog(`🤼 ${p1.name} aplica queda e leva a luta para o chão!`, 'text-amber-300');
-                        } else {
-                            p2.animPose = 'guard';
-                            p2.animTimer = 12;
-                            playSfx('guard');
-                            appendFightLog(`🛡️ ${p2.name} defende a tentativa de queda.`);
-                        }
-                    } else {
-                        const hitProb1 = Math.min(0.88, Math.max(0.32, 0.60 + (p1.data.stats.str - p2.data.stats.chin) * 0.008 + diffCfg.playerHitBias));
-                        if (Math.random() < hitProb1) {
-                            const isKick = Math.random() < 0.35;
-                            const dmg = Math.max(3, Math.round((5 + (p1.data.stats.str - 68) * 0.16 + Math.random() * 4) * p1.energyFactor * diffCfg.playerDmgMult));
-                            p2.hp = Math.max(0, p2.hp - dmg);
-                            p1.stm = Math.max(5, p1.stm - 5);
-                            p1.x = 0.50;
-                            p1.animPose = isKick ? 'kick' : 'strike';
-                            p1.animTimer = 13;
-                            p2.animPose = 'hurt';
-                            p2.animTimer = 13;
-                            fightState.shake = 5;
-                            spawnImpactSparks(0.62, '#38bdf8', isKick ? 0.50 : 0.45, 8);
-                            spawnFloatingText(0.63, `-${dmg}`, '#38bdf8');
-                            playSfx('hit');
-                            appendFightLog(`${isKick ? '🦵' : '🥊'} ${p1.name} acerta ${isKick ? 'chute' : 'golpe'} em ${p2.name} (-${dmg} HP).`);
-                        }
-                    }
-
-                    if (!p1.ground && !p2.ground && fightState.p2.hp > 0 && Math.random() < Math.max(0.10, 0.18 + p2WreBias)) {
-                        const tdChance2 = Math.min(0.85, Math.max(0.25, 0.50 + (p2.data.stats.wre - p1.data.stats.wre) * 0.012 + diffCfg.aiHitBias));
-                        if (Math.random() < tdChance2) {
-                            p1.ground = true;
-                            p2.ground = true;
-                            p2.x = 0.53;
-                            p1.x = 0.46;
-                            p2.animPose = 'takedown_dive';
-                            p2.animTimer = 18;
-                            p1.animPose = 'hurt';
-                            p1.animTimer = 18;
-                            p2.stm = Math.max(5, p2.stm - 7);
-                            fightState.shake = 7;
-                            fightState.matShockwave = 1;
-                            playSfx('takedown');
-                            appendFightLog(`🤼 ${p2.name} coloca ${p1.name} de costas no solo!`, 'text-rose-300');
-                        }
-                    } else if (!p1.ground && !p2.ground && fightState.p2.hp > 0) {
-                        const hitProb2 = Math.min(0.85, Math.max(0.28, 0.54 + (p2.data.stats.str - p1.data.stats.chin) * 0.008 + diffCfg.aiHitBias));
-                        if (Math.random() < hitProb2) {
-                            const isKick2 = Math.random() < 0.35;
-                            const dmg2 = Math.max(3, Math.round((5 + (p2.data.stats.str - 68) * 0.15 + Math.random() * 4) * diffCfg.aiDmgMult));
-                            p1.hp = Math.max(0, p1.hp - dmg2);
-                            p2.stm = Math.max(5, p2.stm - 5);
-                            p2.x = 0.50;
-                            p2.animPose = isKick2 ? 'kick' : 'strike';
-                            p2.animTimer = 13;
-                            p1.animPose = 'hurt';
-                            p1.animTimer = 13;
-                            fightState.shake = 5;
-                            spawnImpactSparks(0.38, '#f87171', isKick2 ? 0.50 : 0.45, 8);
-                            spawnFloatingText(0.37, `-${dmg2}`, '#f87171');
-                            playSfx('hit');
-                            appendFightLog(`${isKick2 ? '🦵' : '🥊'} ${p2.name} contra-ataca ${p1.name} (-${dmg2} HP).`);
-                        }
+                        const playerWon = p1.hp >= p2.hp;
+                        finishFight(playerWon ? 'win' : 'loss', 'Decisão dos Juízes');
                     }
                 }
-
-                if (p2.hp <= 0) {
-                    finishFight(true, isGround ? 'Finalização / TKO no Solo' : 'Nocaute (KO/TKO)');
-                    return;
-                }
-                if (p1.hp <= 0) {
-                    finishFight(false, isGround ? 'Finalização / TKO no Solo' : 'Nocaute (KO/TKO)');
-                    return;
-                }
-
-                advanceClockAndRounds(12);
-                updateFightHUD();
             }
 
             window.resolveKeyMoment = function (slot) {
-                if (mpState.active) {
+                if (!fightState || fightState.over) return;
+
+                if (mpState.active && mpState.roomCode) {
+                    if (!fightState.awaitingDecision) return;
                     submitMpTurnChoice(slot);
                     return;
                 }
-                if (!fightState || fightState.over || !fightState.awaitingDecision) return;
 
-                fightState.awaitingDecision = false;
-                setDecisionButtonsEnabled(false, false);
-
-                const { p1, p2 } = fightState;
-                const diffCfg = getDifficultyConfig();
-                const isGround = p1.ground || p2.ground;
-
-                if (isGround) {
-                    if (slot === 1) {
-                        p1.stm = Math.max(5, p1.stm - 14);
-                        const gnpDmg = Math.max(8, Math.round((11 + (p1.data.stats.str - 68) * 0.24 + Math.random() * 5) * p1.energyFactor * diffCfg.playerDmgMult));
-                        p2.hp = Math.max(0, p2.hp - gnpDmg);
-                        p1.x = 0.52;
-                        p1.animPose = 'heavy_strike';
-                        p1.animTimer = 16;
-                        p2.animPose = 'hurt';
-                        p2.animTimer = 16;
-                        fightState.shake = 9;
-                        fightState.matShockwave = 1;
-                        spawnImpactSparks(0.56, '#fbbf24', 0.62, 13);
-                        spawnFloatingText(0.58, `-${gnpDmg} G&P`, '#fbbf24', 0.44);
-                        playSfx('hit');
-                        appendFightLog(`👊 ${p1.name} solta Ground & Pound pesado em ${p2.name} (-${gnpDmg} HP)!`, 'text-amber-300 font-bold');
-                    } else if (slot === 2) {
-                        p1.stm = Math.max(5, p1.stm - 11);
-                        p2.stm = Math.max(5, p2.stm - 14);
-                        const passDmg = Math.max(6, Math.round((8 + (p1.data.stats.bjj - 68) * 0.18) * p1.energyFactor * diffCfg.playerDmgMult));
-                        p2.hp = Math.max(0, p2.hp - passDmg);
-                        p1.x = 0.51;
-                        p1.animPose = 'takedown_dive';
-                        p1.animTimer = 15;
-                        spawnFloatingText(0.55, `MONTADA (-${passDmg})`, '#38bdf8', 0.44);
-                        playSfx('guard');
-                        appendFightLog(`🥋 ${p1.name} passa a guarda e estabiliza a montada (-${passDmg} HP, cansa ${p2.name})!`, 'text-sky-300 font-bold');
-                    } else if (slot === 3) {
-                        p1.stm = Math.max(5, p1.stm - 16);
-                        const subChance = Math.min(0.88, Math.max(0.25, 0.46 + (p1.data.stats.bjj - p2.data.stats.bjj) * 0.014 + (100 - p2.hp) * 0.005 + diffCfg.playerHitBias));
-                        if (Math.random() < subChance) {
-                            p2.hp = 0;
-                            p1.animPose = 'takedown_dive';
-                            p1.animTimer = 20;
-                            spawnImpactSparks(0.55, '#c084fc', 0.62, 16);
-                            spawnFloatingText(0.56, 'FINALIZAÇÃO!', '#c084fc', 0.42);
-                            playSfx('win');
-                            appendFightLog(`🔒 ${p1.name} encaixa finalização justa e ${p2.name} bate em desistência!`, 'text-purple-300 font-bold');
-                            updateFightHUD();
-                            finishFight(true, 'Finalização');
-                            return;
-                        } else {
-                            const subDmg = Math.max(5, Math.round((7 + (p1.data.stats.bjj - 68) * 0.15) * p1.energyFactor));
-                            p2.hp = Math.max(0, p2.hp - subDmg);
-                            p2.stm = Math.max(5, p2.stm - 10);
-                            spawnFloatingText(0.56, `QUASE! (-${subDmg})`, '#c084fc', 0.44);
-                            playSfx('guard');
-                            appendFightLog(`🔒 ${p1.name} ajusta estrangulamento, mas ${p2.name} resiste por pouco (-${subDmg} HP).`, 'text-purple-200');
-                        }
-                    } else if (slot === 4) {
-                        p1.stm = Math.max(5, p1.stm - 9);
-                        p1.ground = false;
-                        p2.ground = false;
-                        p1.jumpY = 10;
-                        p1.animPose = 'guard';
-                        p1.animTimer = 14;
-                        spawnFloatingText(0.45, 'EM PÉ!', '#34d399', 0.42);
-                        playSfx('guard');
-                        appendFightLog(`🧍 ${p1.name} explode no tatame e volta a lutar em pé!`, 'text-emerald-300 font-bold');
-                    }
-                } else {
-                    if (slot === 1) {
-                        p1.stm = Math.min(100, p1.stm + 5);
-                        p1.guarding = true;
-                        const jabDmg = Math.max(4, Math.round((6 + (p1.data.stats.str - 68) * 0.14) * p1.energyFactor * diffCfg.playerDmgMult));
-                        p2.hp = Math.max(0, p2.hp - jabDmg);
-                        p1.x = 0.49;
-                        p1.animPose = 'strike';
-                        p1.animTimer = 13;
-                        p2.animPose = 'hurt';
-                        p2.animTimer = 12;
-                        spawnImpactSparks(0.60, '#38bdf8', 0.46, 8);
-                        spawnFloatingText(0.62, `-${jabDmg}`, '#38bdf8');
-                        playSfx('hit');
-                        appendFightLog(`🛡️ ${p1.name} controla a distância com jabs e chutes baixos (-${jabDmg} HP, recupera gás).`, 'text-sky-300');
-                    } else if (slot === 2) {
-                        p1.guarding = false;
-                        p1.stm = Math.max(5, p1.stm - 18);
-                        const koChance = Math.min(0.86, Math.max(0.28, 0.58 + (p1.data.stats.str - p2.data.stats.chin) * 0.011 + diffCfg.playerHitBias));
-                        if (Math.random() < koChance) {
-                            const heavyDmg = Math.max(12, Math.round((15 + (p1.data.stats.str - 68) * 0.30 + Math.random() * 6) * p1.energyFactor * diffCfg.playerDmgMult));
-                            p2.hp = Math.max(0, p2.hp - heavyDmg);
-                            p1.x = 0.54;
-                            p1.animPose = 'heavy_strike';
-                            p1.animTimer = 18;
-                            p2.animPose = 'hurt';
-                            p2.animTimer = 18;
-                            fightState.shake = 11;
-                            fightState.flashAlpha = 0.24;
-                            spawnImpactSparks(0.65, '#facc15', 0.42, 16);
-                            spawnFloatingText(0.66, `-${heavyDmg} BOMBA!`, '#facc15', 0.32);
-                            playSfx('hit');
-                            appendFightLog(`💥 ${p1.name} solta um golpe explosivo em cheio em ${p2.name} (-${heavyDmg} HP)!`, 'text-amber-300 font-bold');
-                        } else {
-                            p2.animPose = 'guard';
-                            p2.animTimer = 14;
-                            spawnFloatingText(0.62, 'ESQUIVOU', '#94a3b8');
-                            playSfx('guard');
-                            appendFightLog(`💨 ${p1.name} lança golpe pesado no vazio e gasta energia.`, 'text-slate-400');
-                        }
-                    } else if (slot === 3) {
-                        p1.guarding = false;
-                        p1.stm = Math.max(5, p1.stm - 15);
-                        const tdChance = Math.min(0.88, Math.max(0.28, 0.60 + (p1.data.stats.wre - p2.data.stats.wre) * 0.014 + diffCfg.playerHitBias));
-                        if (Math.random() < tdChance) {
-                            p1.ground = true;
-                            p2.ground = true;
-                            const tdDmg = Math.max(7, Math.round((9 + (p1.data.stats.wre - 68) * 0.18) * p1.energyFactor * diffCfg.playerDmgMult));
-                            p2.hp = Math.max(0, p2.hp - tdDmg);
-                            p1.x = 0.48;
-                            p2.x = 0.55;
-                            p1.animPose = 'takedown_dive';
-                            p1.animTimer = 18;
-                            p2.animPose = 'hurt';
-                            p2.animTimer = 18;
-                            fightState.shake = 8;
-                            fightState.matShockwave = 1;
-                            spawnImpactSparks(0.55, '#f59e0b', 0.64, 12);
-                            spawnFloatingText(0.56, `QUEDA! -${tdDmg}`, '#fbbf24', 0.44);
-                            playSfx('takedown');
-                            appendFightLog(`🤼 ${p1.name} aplica queda limpa e impõe pressão no solo (-${tdDmg} HP)!`, 'text-amber-300 font-bold');
-                        } else {
-                            p2.animPose = 'guard';
-                            p2.animTimer = 14;
-                            spawnFloatingText(0.62, 'SPRAWL!', '#94a3b8');
-                            playSfx('guard');
-                            appendFightLog(`🛡️ ${p2.name} faz bom sprawl e evita a queda de ${p1.name}.`, 'text-slate-300');
-                        }
-                    } else if (slot === 4) {
-                        p1.guarding = false;
-                        p1.stm = Math.max(5, p1.stm - 12);
-                        const clinchDmg = Math.max(7, Math.round((9 + ((p1.data.stats.str + p1.data.stats.wre) / 2 - 68) * 0.20) * p1.energyFactor * diffCfg.playerDmgMult));
-                        p2.hp = Math.max(0, p2.hp - clinchDmg);
-                        p2.stm = Math.max(5, p2.stm - 8);
-                        p1.x = 0.50;
-                        p1.animPose = 'kick';
-                        p1.animTimer = 15;
-                        p2.animPose = 'hurt';
-                        p2.animTimer = 15;
-                        fightState.shake = 7;
-                        spawnImpactSparks(0.58, '#c084fc', 0.48, 11);
-                        spawnFloatingText(0.58, `-${clinchDmg} CLINCH`, '#c084fc', 0.36);
-                        playSfx('hit');
-                        appendFightLog(`⚡ ${p1.name} pressiona no clinch e acerta joelhada firme (-${clinchDmg} HP)!`, 'text-purple-300 font-bold');
-                    }
-                }
-
-                if (p2.hp <= 0) {
-                    updateFightHUD();
-                    finishFight(true, isGround ? 'Finalização / TKO no Solo' : 'Nocaute (KO/TKO)');
-                    return;
-                }
-
-                const oppStrikeChance = Math.min(0.82, Math.max(0.25, (p1.guarding ? 0.34 : 0.54) + (p2.data.stats.str - p1.data.stats.chin) * 0.008 + diffCfg.aiHitBias));
-                if (!p1.ground && !p2.ground && Math.random() < oppStrikeChance) {
-                    const rawCounter = (5 + (p2.data.stats.str - 68) * 0.16 + Math.random() * 4) * diffCfg.aiDmgMult * diffCfg.counterMult;
-                    const counterDmg = Math.max(2, Math.round(p1.guarding ? rawCounter * 0.5 : rawCounter));
-                    p1.hp = Math.max(0, p1.hp - counterDmg);
-                    p2.x = 0.50;
-                    p2.animPose = 'strike';
-                    p2.animTimer = 14;
-                    p1.animPose = p1.guarding ? 'guard' : 'hurt';
-                    p1.animTimer = 14;
-                    fightState.shake = 6;
-                    spawnImpactSparks(0.38, '#f87171', 0.45, 9);
-                    spawnFloatingText(0.37, `-${counterDmg}`, '#f87171');
-                    playSfx('hit');
-                    appendFightLog(`🥊 ${p2.name} responde e acerta ${p1.name} (-${counterDmg} HP).`, 'text-rose-300');
-                }
-
-                if (p1.hp <= 0) {
-                    updateFightHUD();
-                    finishFight(false, 'Nocaute (KO/TKO)');
-                    return;
-                }
-
-                advanceClockAndRounds(16);
-                updateFightHUD();
-
+                if (!fightState.awaitingDecision) return;
+                clearFightTimers();
+                simulateOneExchangeStep(true, slot);
                 if (!fightState.over) {
-                    runAutoTurnPhase();
+                    const nextAutoSteps = 1 + Math.floor(Math.random() * 2);
+                    runAutoExchangeSteps(nextAutoSteps);
                 }
             };
 
-            function finishFight(playerWon, method) {
+            function finishFight(outcome, method) {
                 if (!fightState || fightState.over) return;
                 fightState.over = true;
                 clearFightTimers();
                 stopWalkoutMusic();
                 setDecisionButtonsEnabled(false, false);
 
-                const player = fightState.playerRef;
-                const opp = fightState.oppRef;
+                if (mpState.active && mpState.roomCode) {
+                    const isLocal = mpState.role === 'local';
+                    const iWon = outcome === 'win';
+                    playSfx('win');
+                    document.getElementById('result-badge').textContent = isLocal ? '1V1 LOCAL' : '1V1 MULTIPLAYER ONLINE';
+                    document.getElementById('result-title').textContent = iWon ? '🏆 Você Venceu o 1v1!' : '❌ Seu Adversário Venceu!';
+                    document.getElementById('result-subtitle').textContent = `Método: ${method}`;
+                    document.getElementById('result-rewards').innerHTML = `
+                        <div>Azul (${fightState.p1.name}): <strong>${Math.max(0, Math.round(fightState.p1.hp))}% HP</strong></div>
+                        <div>Vermelho (${fightState.p2.name}): <strong>${Math.max(0, Math.round(fightState.p2.hp))}% HP</strong></div>
+                    `;
+                    document.getElementById('result-modal').classList.remove('hidden');
+                    return;
+                }
+
+                const player = getPlayer();
                 const list = career.rosters[career.division] || [];
-                const wasTitleBout = Boolean(fightState.isTitleBout);
-                const oppWasChamp = list[0] && list[0].id === opp.id;
-                const playerWasChamp = list[0] && list[0].id === player.id;
+                const opp = list.find(f => f.id === fightState.oppRef.id) || fightState.oppRef;
+                const diff = getDifficultyConfig();
 
-                if (playerWon) {
-                    player.wins += 1;
-                    opp.losses += 1;
-                    career.winStreak = (career.winStreak || 0) + 1;
-                    career.lossStreak = 0;
+                const pIdxBefore = list.findIndex(f => f.id === player.id);
+                const oIdxBefore = list.findIndex(f => f.id === opp.id);
+                const wasTitleFight = pIdxBefore === 0 || oIdxBefore === 0;
 
-                    if (wasTitleBout && oppWasChamp) {
-                        career.beltsWon = (career.beltsWon || 0) + 1;
-                    } else if (wasTitleBout && playerWasChamp) {
-                        career.titleDefenses = (career.titleDefenses || 0) + 1;
-                    }
+                simulateRestOfCurrentEventCard();
 
-                    // Garante que vitórias de cinturão/defesa nunca ativem demissão ou fim de carreira acidental
-                    career.fired = false;
-                    career.lossStreak = 0;
-                } else {
-                    player.losses += 1;
-                    opp.wins += 1;
-                    career.lossStreak = (career.lossStreak || 0) + 1;
-                    career.winStreak = 0;
-
-                    if (wasTitleBout && playerWasChamp) {
-                        career.titleDefenses = 0;
-                    }
-                }
-
-                const pIdx = list.findIndex(f => f.id === player.id);
-                const oIdx = list.findIndex(f => f.id === opp.id);
-
-                if (playerWon && pIdx !== -1 && oIdx !== -1 && oIdx < pIdx) {
-                    list.splice(pIdx, 1);
-                    list.splice(oIdx, 0, player);
-                    player.rankDelta = pIdx - oIdx;
-                    opp.rankDelta = -1;
-                } else if (!playerWon && pIdx !== -1 && list.length > 1) {
-                    const dropSteps = pIdx === 0 ? 2 : Math.max(2, Math.min(4, (oIdx !== -1 && oIdx > pIdx ? (oIdx - pIdx) + 1 : 2)));
-                    const dropTarget = Math.min(list.length - 1, pIdx + dropSteps);
-                    if (dropTarget > pIdx) {
-                        list.splice(pIdx, 1);
-                        list.splice(dropTarget, 0, player);
-                        player.rankDelta = -(dropTarget - pIdx);
-                        if (opp) {
-                            opp.rankDelta = Math.max(1, opp.rankDelta || 0) + 1;
-                        }
-                    }
-                }
-
-                const diffCfg = getDifficultyConfig();
-                const c = career.contract || { fightsLeft: 4, showPurse: 10000, winBonus: 10000 };
-                const isRivalBout = career.rivalId === opp.id;
-                const rivalBonus = isRivalBout ? 5000 : 0;
-                const titleBonus = wasTitleBout && playerWon ? 15000 : 0;
-                const baseReward = playerWon ? (c.showPurse + c.winBonus) : Math.round(c.showPurse * 0.65);
-                const reward = Math.round((baseReward + rivalBonus + titleBonus) * diffCfg.purseMult);
-
-                career.money += reward;
                 career.fightsCount = (career.fightsCount || 0) + 1;
                 if (career.fightsCount % 3 === 0) {
                     career.age = (career.age || 25) + 1;
                 }
-                c.fightsLeft = Math.max(0, (c.fightsLeft || 1) - 1);
-                if (c.fightsLeft === 0) {
-                    c.fightsLeft = 1;
-                    c.negotiatedThisCycle = false;
-                }
-                if (isRivalBout) {
-                    career.rivalId = null;
-                    career.rivalryHeat = 0;
-                }
 
-                career.energy = Math.max(25, career.energy - 22);
-                career.freeRestsLeft = 1;
+                const c = career.contract || { fightsLeft: 4, showPurse: 10000, winBonus: 10000, negotiatedThisCycle: false };
+                const baseShow = Math.round(c.showPurse * diff.purseMult);
+                const baseWin = Math.round(c.winBonus * diff.purseMult);
+                const fotnBonus = (fightState.p1.hp < 35 && fightState.p2.hp < 35) ? Math.round(5000 * diff.purseMult) : 0;
 
-                simulateRestOfCurrentEventCard();
-                advanceDivisionUniverse();
-                pickDefaultOpponent();
-                syncPlayerBoutInCurrentEvent();
-                renderHub();
+                let earned = baseShow;
+                let rankDeltaText = '';
+                let titleText = '';
 
-                const isChampionNow = list[0] && list[0].id === player.id;
-                const hasChampionLegacy = (career.beltsWon || 0) > 0 || (career.titleDefenses || 0) >= 1;
-                const isFiredNow = !playerWon && !isChampionNow && !hasChampionLegacy && career.lossStreak >= 4;
-                career.fired = Boolean(isFiredNow);
+                if (outcome === 'win') {
+                    player.wins += 1;
+                    opp.losses += 1;
+                    career.winStreak = (career.winStreak || 0) + 1;
+                    career.lossStreak = 0;
+                    earned += baseWin + fotnBonus;
+                    playSfx('win');
 
-                playSfx('win');
-
-                const badge = document.getElementById('result-badge');
-                const title = document.getElementById('result-title');
-                const subtitle = document.getElementById('result-subtitle');
-                const rewards = document.getElementById('result-rewards');
-
-                if (isFiredNow) {
-                    badge.textContent = '❌ CONTRATO ENCERRADO';
-                    title.textContent = 'Demitido do UFC';
-                    subtitle.textContent = `${formatFighterDisplayName(player)} acumulou 3 derrotas seguidas e perdeu seu contrato com a organização.`;
-                } else if (playerWon && wasTitleBout && oppWasChamp) {
-                    badge.textContent = '👑 NOVO CAMPEÃO MUNDIAL';
-                    title.textContent = 'Cinturão Conquistado!';
-                    subtitle.textContent = `${formatFighterDisplayName(player)} venceu ${formatFighterDisplayName(opp)} por ${method} e assumiu o topo da divisão!`;
-                } else if (playerWon) {
-                    badge.textContent = '🏆 VITÓRIA NO OCTÓGONO';
-                    title.textContent = 'Vitória!';
-                    subtitle.textContent = `${formatFighterDisplayName(player)} venceu ${formatFighterDisplayName(opp)} por ${method}.`;
+                    if (oIdxBefore === 0 && pIdxBefore > 0) {
+                        list.splice(pIdxBefore, 1);
+                        list.unshift(player);
+                        career.beltsWon = (career.beltsWon || 0) + 1;
+                        rankDeltaText = '👑 NOVO CAMPEÃO MUNDIAL DO UFC!';
+                        titleText = 'CINTURÃO CONQUISTADO!';
+                    } else if (pIdxBefore === 0 && oIdxBefore > 0) {
+                        career.titleDefenses = (career.titleDefenses || 0) + 1;
+                        rankDeltaText = `👑 Cinturão defendido! (${career.titleDefenses}ª defesa)`;
+                    } else if (pIdxBefore > oIdxBefore && oIdxBefore !== -1) {
+                        list.splice(pIdxBefore, 1);
+                        list.splice(oIdxBefore, 0, player);
+                        rankDeltaText = `Subiu para ${oIdxBefore === 0 ? '👑 Campeão' : `#${oIdxBefore}`}!`;
+                    } else {
+                        rankDeltaText = pIdxBefore === 0 ? '👑 Mantém o cinturão!' : `Mantém o posto #${pIdxBefore}.`;
+                    }
                 } else {
-                    badge.textContent = '❌ DERROTA NO OCTÓGONO';
-                    title.textContent = 'Derrota';
-                    subtitle.textContent = `${formatFighterDisplayName(opp)} venceu ${formatFighterDisplayName(player)} por ${method}.`;
+                    player.losses += 1;
+                    opp.wins += 1;
+                    career.winStreak = 0;
+                    career.lossStreak = (career.lossStreak || 0) + 1;
+                    earned += fotnBonus;
+                    playSfx('guard');
+
+                    if (pIdxBefore === 0 && oIdxBefore > 0) {
+                        list.splice(pIdxBefore, 1);
+                        list.splice(Math.min(list.length, 1), 0, player);
+                        list.unshift(opp);
+                        rankDeltaText = `Perdeu o cinturão para ${opp.name} e caiu para #1!`;
+                    } else if (pIdxBefore !== -1 && pIdxBefore < list.length - 1) {
+                        const nextIdx = Math.min(list.length - 1, pIdxBefore + 1);
+                        if (nextIdx > pIdxBefore) {
+                            list.splice(pIdxBefore, 1);
+                            list.splice(nextIdx, 0, player);
+                            rankDeltaText = `Caiu para #${nextIdx}.`;
+                        }
+                    }
                 }
 
-                const newRankIdx = list.findIndex(f => f.id === player.id);
-                rewards.innerHTML = `
-                    <div>Bolsa & Bônus Recebidos: <strong class="text-emerald-400">+$${reward.toLocaleString('en-US')}</strong></div>
-                    <div>Novo Cartel: <strong class="text-white">${player.wins}-${player.losses}-${player.draws}</strong> • Ranking: <strong class="text-sky-400">${newRankIdx === 0 ? '👑 Campeão' : `#${newRankIdx}`}</strong></div>
-                    <div>Contrato Restante: <strong class="text-amber-300">${c.fightsLeft} luta(s)</strong> • Idade: <strong class="text-purple-300">${career.age} anos</strong></div>
-                `;
+                if (career.rivalId === opp.id && outcome === 'win') {
+                    career.rivalryHeat = 0;
+                    career.rivalId = null;
+                    earned += Math.round(4000 * diff.purseMult);
+                    rankDeltaText += ' (Rivalidade encerrada +$4k)';
+                }
 
+                career.money += earned;
+                career.energy = Math.max(25, Math.min(100, career.energy - 15));
+                career.freeRestsLeft = 1;
+                career.contract.fightsLeft = Math.max(0, career.contract.fightsLeft - 1);
+
+                advanceDivisionUniverse();
+
+                career.nextEventNumber = (career.nextEventNumber || 315) + 1;
+                pickDefaultOpponent();
+                career.events = buildEventSchedule(career.rosters, career.division, player, selectedOpponentId, career.nextEventNumber);
+                selectedEventIndex = 0;
+
+                if (outcome === 'loss' && career.lossStreak >= 3) {
+                    career.fired = true;
+                }
+
+                generateShortNoticeCallup();
+
+                document.getElementById('result-badge').textContent = titleText || (wasTitleBout ? '👑 LUTA PELO CINTURÃO' : 'FIM DE LUTA');
+                document.getElementById('result-title').textContent = outcome === 'win'
+                    ? `Vitória de ${player.name}!`
+                    : (outcome === 'draw' ? 'Empate Técnico!' : `Derrota para ${opp.name}`);
+                document.getElementById('result-subtitle').textContent = `Método: ${method} • ${rankDeltaText}`;
+                document.getElementById('result-rewards').innerHTML = `
+                    <div>Bolsa & Bônus Recebidos: <strong class="text-emerald-400">+$${earned.toLocaleString('en-US')}</strong>${fotnBonus > 0 ? ' (inclui Luta da Noite!)' : ''}</div>
+                    <div>Novo Saldo: <strong class="text-white">$${career.money.toLocaleString('en-US')}</strong> • Energia: <strong class="text-amber-300">${career.energy}%</strong></div>
+                    <div>Cartel Atual: <strong class="text-sky-300">${player.wins}-${player.losses}-${player.draws}</strong> • Contrato: <strong>${career.contract.fightsLeft} luta(s)</strong></div>
+                    ${career.fired ? '<div class="text-rose-400 font-extrabold pt-1">🚨 O UFC encerrou seu contrato após sequência de derrotas.</div>' : ''}
+                `;
                 document.getElementById('result-modal').classList.remove('hidden');
             }
 
             window.closeResultModal = function () {
-                document.getElementById('result-modal').classList.add('hidden');
+                document.getElementById('result-modal')?.classList.add('hidden');
                 if (mpState.active) {
                     leaveMpRoom();
-                    fightState = null;
                     showScreen('create');
                     setStartMode('mp');
                     return;
@@ -4902,15 +4843,7 @@
                     resetCareerImmediate();
                     return;
                 }
-                if (career) {
-                    career.fired = false;
-                    career.nextEventNumber = (career.nextEventNumber || 315) + 1;
-                    pickDefaultOpponent();
-                    generateShortNoticeCallup();
-                    career.events = buildEventSchedule(career.rosters, career.division, getPlayer(), selectedOpponentId, career.nextEventNumber);
-                    selectedEventIndex = 0;
-                    renderHub();
-                }
+                renderHub();
                 showScreen('hub');
             };
 
@@ -4919,7 +4852,10 @@
                 stopWalkoutMusic();
                 leaveMpRoom();
                 career = null;
-                fightState = null;
+                selectedOpponentId = null;
+                selectedEventIndex = 0;
+                hubRightTab = 'events';
+                viewedRankingDivision = null;
                 document.getElementById('result-modal')?.classList.add('hidden');
                 document.getElementById('contract-modal')?.classList.add('hidden');
                 document.getElementById('division-modal')?.classList.add('hidden');
@@ -4930,29 +4866,6 @@
             window.confirmResetCareer = function () {
                 resetCareerImmediate();
             };
-
-            window.addEventListener('resize', () => {
-                if (fightState && !document.getElementById('screen-fight').classList.contains('hidden')) {
-                    renderOctagonCanvas();
-                }
-            });
-
-            window.addEventListener('keydown', (e) => {
-                if (!fightState || fightState.over || document.getElementById('screen-fight').classList.contains('hidden')) return;
-                if (mpState.active) {
-                    if (!fightState.awaitingDecision) return;
-                    if (e.key === '1') submitMpTurnChoice(1);
-                    else if (e.key === '2') submitMpTurnChoice(2);
-                    else if (e.key === '3') submitMpTurnChoice(3);
-                    else if (e.key === '4') submitMpTurnChoice(4);
-                    return;
-                }
-                if (!fightState.awaitingDecision) return;
-                if (e.key === '1') resolveKeyMoment(1);
-                else if (e.key === '2') resolveKeyMoment(2);
-                else if (e.key === '3') resolveKeyMoment(3);
-                else if (e.key === '4') resolveKeyMoment(4);
-            });
 
             initCreationScreen();
             initFirebaseMp();
