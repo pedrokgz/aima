@@ -135,10 +135,15 @@
                 </div>
 
                 <div class="lg:col-span-7 bg-[#0b0f19] border border-slate-800 rounded-2xl p-4 space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label for="input-fighter-name" class="block text-xs font-bold text-slate-300 mb-1">Nome do Lutador</label>
-                            <input id="input-fighter-name" type="text" maxlength="24" placeholder="Ex: Lucas Rocha" oninput="updateCustomPreview()" class="w-full bg-[#07090f] border border-slate-700 focus:border-red-500 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                            <input id="input-fighter-name" type="text" maxlength="24" placeholder="Ex: Alex Pereira" oninput="updateCustomPreview()" class="w-full bg-[#07090f] border border-slate-700 focus:border-red-500 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        </div>
+
+                        <div>
+                            <label for="input-fighter-nickname" class="block text-xs font-bold text-slate-300 mb-1">Apelido (Opcional)</label>
+                            <input id="input-fighter-nickname" type="text" maxlength="20" placeholder='Ex: Poatan' oninput="updateCustomPreview()" class="w-full bg-[#07090f] border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-sm text-amber-200 outline-none">
                         </div>
 
                         <div>
@@ -1063,6 +1068,19 @@
                 return Math.round(((stats.str || 75) + (stats.wre || 75) + (stats.bjj || 75) + (stats.chin || 75) + (stats.gas || 75)) / 5);
             }
 
+            function formatFighterDisplayName(f) {
+                if (!f) return '';
+                const nick = (f.nickname || '').trim().replace(/^["']+|["']+$/g, '');
+                if (!nick) return f.name;
+                const parts = f.name.trim().split(/\s+/);
+                if (parts.length >= 2) {
+                    const first = parts[0];
+                    const rest = parts.slice(1).join(' ');
+                    return `${first} "${nick}" ${rest}`;
+                }
+                return `${f.name} "${nick}"`;
+            }
+
             // Hoop Land inspired SVG sprite renderer for UI cards
             function renderAvatarHTML(f) {
                 const skin = f.skin || '#e0ac69';
@@ -1168,6 +1186,8 @@
             function getCustomFormData() {
                 const nameRaw = (document.getElementById('input-fighter-name')?.value || '').trim();
                 const name = nameRaw || 'Novo Lutador';
+                const nicknameRaw = (document.getElementById('input-fighter-nickname')?.value || '').trim();
+                const nickname = nicknameRaw.replace(/^["']+|["']+$/g, '');
                 const div = document.getElementById('select-division')?.value || 'Leve';
                 const country = document.getElementById('select-country')?.value || '🇧🇷';
                 const archetype = document.getElementById('select-archetype')?.value || 'Striker';
@@ -1180,6 +1200,7 @@
                 return {
                     id: 'player_custom_' + Date.now(),
                     name,
+                    nickname,
                     country,
                     division: div,
                     archetype,
@@ -1199,7 +1220,7 @@
                 const avatarBox = document.getElementById('create-avatar-box');
                 if (avatarBox) avatarBox.innerHTML = renderAvatarHTML(f);
                 const nameEl = document.getElementById('create-preview-name');
-                if (nameEl) nameEl.textContent = `${f.country} ${f.name}`;
+                if (nameEl) nameEl.textContent = `${f.country} ${formatFighterDisplayName(f)}`;
                 const metaEl = document.getElementById('create-preview-meta');
                 if (metaEl) metaEl.textContent = `${DIVISION_LABELS[f.division]} • ${f.archetype}`;
                 const ovrEl = document.getElementById('create-ovr-badge');
@@ -1480,7 +1501,7 @@
                 const song = getFighterWalkoutSong(player);
 
                 document.getElementById('hub-player-avatar').innerHTML = renderAvatarHTML(player);
-                document.getElementById('hub-player-name').textContent = `${player.country} ${player.name}`;
+                document.getElementById('hub-player-name').textContent = `${player.country} ${formatFighterDisplayName(player)}`;
                 document.getElementById('hub-player-ovr').textContent = `OVR ${calcOVR(player.stats)}`;
                 document.getElementById('hub-player-record').textContent = `Cartel: ${player.wins}-${player.losses}-${player.draws} • ${DIVISION_LABELS[career.division]}`;
                 document.getElementById('hub-player-song').textContent = `Entrada: ${song.title}`;
@@ -1528,7 +1549,7 @@
                                 <span class="font-pixel text-[9px] w-7 shrink-0 ${idx === 0 ? 'text-amber-400' : 'text-slate-400'}">
                                     ${idx === 0 ? '👑C' : `#${idx}`}
                                 </span>
-                                <span class="font-bold truncate">${f.country} ${f.name} ${isPlayer ? '(Você)' : ''}</span>
+                                <span class="font-bold truncate">${f.country} ${formatFighterDisplayName(f)} ${isPlayer ? '(Você)' : ''}</span>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
                                 <span class="text-[11px] text-slate-400 hidden sm:inline">${f.wins}-${f.losses}</span>
@@ -2269,9 +2290,9 @@
 
                 const songLabel = document.getElementById('walkout-song-label');
                 const pill = document.getElementById('sim-status-pill');
-                if (songLabel) songLabel.textContent = `🔵 Córner Azul: ${fightState.playerRef.name} entra ao som de ${playerSong.title}`;
-                if (pill) pill.textContent = `🔵 Entrada de ${fightState.playerRef.name}...`;
-                appendFightLog(`🎶 Entrada de ${fightState.playerRef.name}: ${playerSong.title}`, 'text-sky-300 font-bold');
+                if (songLabel) songLabel.textContent = `🔵 Córner Azul: ${formatFighterDisplayName(fightState.playerRef)} entra ao som de ${playerSong.title}`;
+                if (pill) pill.textContent = `🔵 Entrada de ${formatFighterDisplayName(fightState.playerRef)}...`;
+                appendFightLog(`🎶 Entrada de ${formatFighterDisplayName(fightState.playerRef)}: ${playerSong.title}`, 'text-sky-300 font-bold');
 
                 fightState.walkoutTimer = setTimeout(() => {
                     finishWalkoutIntro();
@@ -2332,7 +2353,7 @@
                     matShockwave: 0,
                     over: false,
                     p1: {
-                        name: player.name,
+                        name: formatFighterDisplayName(player),
                         data: player,
                         hp: 100,
                         stm: 100,
@@ -2365,8 +2386,8 @@
                     }
                 };
 
-                document.getElementById('hud-p1-name').textContent = `${player.country} ${player.name}`;
-                document.getElementById('hud-p2-name').textContent = `${opp.country} ${opp.name}`;
+                document.getElementById('hud-p1-name').textContent = `${player.country} ${formatFighterDisplayName(player)}`;
+                document.getElementById('hud-p2-name').textContent = `${opp.country} ${formatFighterDisplayName(opp)}`;
                 const logEl = document.getElementById('fight-log');
                 if (logEl) logEl.innerHTML = '';
 
@@ -2704,7 +2725,7 @@
                 pickDefaultOpponent();
 
                 document.getElementById('result-badge').textContent = playerWon ? 'VITÓRIA NO OCTÓGONO' : 'DERROTA NO OCTÓGONO';
-                document.getElementById('result-title').textContent = playerWon ? `Vitória de ${player.name}!` : `${opp.name} venceu a luta`;
+                document.getElementById('result-title').textContent = playerWon ? `Vitória de ${formatFighterDisplayName(player)}!` : `${formatFighterDisplayName(opp)} venceu a luta`;
                 document.getElementById('result-subtitle').textContent = `Método: ${method} • ${rankNote}`;
                 document.getElementById('result-rewards').innerHTML = `
                     <div>Bolsa recebida: <strong class="text-emerald-300">+$${purseGain.toLocaleString('en-US')}</strong></div>
