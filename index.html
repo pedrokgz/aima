@@ -327,13 +327,25 @@
                 </div>
 
                 <!-- Local Same-Device 1v1 Fallback -->
-                <div class="bg-[#07090f] border border-slate-800/90 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <div class="text-xs text-slate-300">
-                        <strong class="text-emerald-300">🎮 1v1 Local (Mesmo Dispositivo):</strong> Quer jogar agora com um amigo no mesmo PC ou celular sem precisar de código?
+                <div class="bg-[#07090f] border border-slate-800/90 rounded-2xl p-3.5 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="text-xs text-slate-300">
+                            <strong class="text-emerald-300">🎮 1v1 Local (Mesmo Dispositivo):</strong> Escolha abaixo o lutador do <strong class="text-rose-400">Jogador 2 (Vermelho)</strong> para jogar na mesma tela:
+                        </div>
+                        <button type="button" onclick="startLocalTwoPlayerFight()" class="arcade-btn bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shrink-0">
+                            Jogar 1v1 Local ▶
+                        </button>
                     </div>
-                    <button type="button" onclick="startLocalTwoPlayerFight()" class="arcade-btn bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shrink-0">
-                        Jogar 1v1 Local ▶
-                    </button>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-800/80">
+                        <div>
+                            <label for="select-mp-p2-division" class="block text-[11px] font-bold text-rose-300 mb-1">Categoria Jogador 2 (Vermelho)</label>
+                            <select id="select-mp-p2-division" onchange="onMpP2DivisionChange()" class="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white outline-none"></select>
+                        </div>
+                        <div>
+                            <label for="select-mp-p2-fighter" class="block text-[11px] font-bold text-rose-300 mb-1">Lutador Jogador 2 (Vermelho)</label>
+                            <select id="select-mp-p2-fighter" class="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white outline-none"></select>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Active Room Waiting Box -->
@@ -688,6 +700,21 @@
                 updateMpFighterPreview();
             };
 
+            window.onMpP2DivisionChange = function () {
+                const div = document.getElementById('select-mp-p2-division')?.value || 'Leve';
+                const sel = document.getElementById('select-mp-p2-fighter');
+                if (!sel) return;
+                const list = REAL_ROSTERS_CACHE[div] || [];
+                sel.innerHTML = '';
+                list.forEach((f, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = String(idx);
+                    opt.textContent = `${idx === 0 ? '👑' : `#${idx + 1}`} ${f.name} (OVR ${calcOVR(f.stats)})`;
+                    if (idx === 1) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            };
+
             window.updateMpFighterPreview = function () {
                 const f = getSelectedMpFighter();
                 if (!f) return;
@@ -790,8 +817,10 @@
                 showMpError('');
                 unlockMobileAudio();
                 const p1Fighter = getSelectedMpFighter();
-                const p2List = REAL_ROSTERS_CACHE['Leve'] || [];
-                const p2Fighter = JSON.parse(JSON.stringify(p2List.find(f => f.name !== p1Fighter.name) || p2List[1] || p1Fighter));
+                const p2Div = document.getElementById('select-mp-p2-division')?.value || 'Leve';
+                const p2Idx = Number(document.getElementById('select-mp-p2-fighter')?.value || 1);
+                const p2List = REAL_ROSTERS_CACHE[p2Div] || [];
+                const p2Fighter = JSON.parse(JSON.stringify(p2List[p2Idx] || p2List[1] || p1Fighter));
 
                 const code = 'LOCAL';
                 localMpRoom = buildInitialMpRoom(code, p1Fighter, p2Fighter);
@@ -865,8 +894,13 @@
                             handleIncomingRoomSnapshot(localMpRoom);
                         } else if (msg.type === 'choice' && localMpRoom) {
                             localMpRoom.guestChoice = msg.slot;
-                            conn.send({ type: 'state', room: localMpRoom });
-                            handleIncomingRoomSnapshot(localMpRoom);
+                            if (localMpRoom.hostChoice && localMpRoom.guestChoice) {
+                                mpState.lastResolvedTurn = localMpRoom.turn;
+                                resolveMpTurnOnHost(null, localMpRoom);
+                            } else {
+                                conn.send({ type: 'state', room: localMpRoom });
+                                syncMpRoomStateToFight(localMpRoom);
+                            }
                         }
                     });
                     conn.on('close', () => {
@@ -2207,7 +2241,7 @@
             };
 
             function initCreationScreen() {
-                const divSelects = ['select-division', 'select-real-division', 'select-mp-division'];
+                const divSelects = ['select-division', 'select-real-division', 'select-mp-division', 'select-mp-p2-division'];
                 divSelects.forEach(id => {
                     const sel = document.getElementById(id);
                     if (!sel) return;
@@ -2291,6 +2325,7 @@
                 updateCustomPreview();
                 populateRealFightersTable();
                 onMpDivisionChange();
+                onMpP2DivisionChange();
             }
 
             function pickDefaultOpponent() {
