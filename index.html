@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pixel UFC - Modo Carreira</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -317,12 +318,22 @@
                             <p class="text-xs text-slate-400 mt-1">Digite o código da sala criado pelo seu amigo.</p>
                         </div>
                         <div class="flex gap-2">
-                            <input id="input-mp-code" type="text" maxlength="6" placeholder="Ex: UFC99" class="flex-1 uppercase bg-[#0b0f19] border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2.5 text-sm font-black tracking-widest text-amber-300 outline-none">
+                            <input id="input-mp-code" type="text" maxlength="8" placeholder="Ex: UFC99" class="flex-1 uppercase bg-[#0b0f19] border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2.5 text-sm font-black tracking-widest text-amber-300 outline-none">
                             <button type="button" onclick="joinMpRoom()" class="arcade-btn bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow">
                                 Entrar ▶
                             </button>
                         </div>
                     </div>
+                </div>
+
+                <!-- Local Same-Device 1v1 Fallback -->
+                <div class="bg-[#07090f] border border-slate-800/90 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="text-xs text-slate-300">
+                        <strong class="text-emerald-300">🎮 1v1 Local (Mesmo Dispositivo):</strong> Quer jogar agora com um amigo no mesmo PC ou celular sem precisar de código?
+                    </div>
+                    <button type="button" onclick="startLocalTwoPlayerFight()" class="arcade-btn bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shrink-0">
+                        Jogar 1v1 Local ▶
+                    </button>
                 </div>
 
                 <!-- Active Room Waiting Box -->
@@ -570,43 +581,64 @@
             'use strict';
 
             // ==========================================
-            // 0. MULTIPLAYER ONLINE ENGINE (1v1 ROOMS)
+            // 0. MULTIPLAYER ONLINE ENGINE (FIREBASE OR PEERJS P2P)
             // ==========================================
             const appId = typeof __app_id !== 'undefined' ? __app_id : 'pixel-ufc-default';
             let fbDb = null;
             let fbAuth = null;
             let fbUser = null;
+            let mpTransport = 'none'; // 'firebase' | 'peerjs' | 'local'
+            let peerInstance = null;
+            let peerConn = null;
+            let localMpRoom = null;
+
             let mpState = {
                 active: false,
                 roomCode: null,
                 role: null, // 'host' (p1) | 'guest' (p2)
+                localTurnSide: 'host', // used in 'local' 2-player mode
                 unsub: null,
                 lastResolvedTurn: 0
             };
 
-            async function initFirebaseMp() {
+            function setMpStatusBadge(text, ok) {
                 const statusEl = document.getElementById('mp-auth-status');
+                if (!statusEl) return;
+                statusEl.textContent = text;
+                statusEl.className = ok
+                    ? 'text-[11px] font-bold text-emerald-300 bg-emerald-950/40 border border-emerald-700/60 px-3 py-1.5 rounded-xl'
+                    : 'text-[11px] font-bold text-amber-300 bg-amber-950/40 border border-amber-700/60 px-3 py-1.5 rounded-xl';
+            }
+
+            async function initFirebaseMp() {
+                setMpStatusBadge('⏳ Conectando servidor 1v1...', false);
                 try {
-                    if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                        if (statusEl) statusEl.textContent = '⚠️ Servidor offline';
-                        return;
+                    if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                        const cfg = JSON.parse(__firebase_config);
+                        const app = initializeApp(cfg);
+                        fbAuth = getAuth(app);
+                        fbDb = getFirestore(app);
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(fbAuth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(fbAuth);
+                        }
+                        fbUser = fbAuth.currentUser;
+                        if (fbUser) {
+                            mpTransport = 'firebase';
+                            setMpStatusBadge('🟢 Online • Pronto para 1v1', true);
+                            return;
+                        }
                     }
-                    const cfg = JSON.parse(__firebase_config);
-                    const app = initializeApp(cfg);
-                    fbAuth = getAuth(app);
-                    fbDb = getFirestore(app);
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(fbAuth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(fbAuth);
-                    }
-                    fbUser = fbAuth.currentUser;
-                    if (statusEl && fbUser) {
-                        statusEl.textContent = `🟢 Online • ID: ${fbUser.uid}`;
-                        statusEl.className = 'text-[11px] font-bold text-emerald-300 bg-emerald-950/40 border border-emerald-700/60 px-3 py-1.5 rounded-xl';
-                    }
-                } catch (err) {
-                    if (statusEl) statusEl.textContent = '⚠️ Erro ao conectar';
+                } catch (err) {}
+
+                // Fallback automático para PeerJS WebRTC (funciona direto na Vercel / GitHub Pages sem API key)
+                if (typeof window.Peer !== 'undefined') {
+                    mpTransport = 'peerjs';
+                    setMpStatusBadge('🟢 Online P2P • Pronto para 1v1', true);
+                } else {
+                    mpTransport = 'local';
+                    setMpStatusBadge('🟡 Use 1v1 Local ou recarregue', false);
                 }
             }
 
@@ -682,9 +714,19 @@
                     mpState.unsub();
                     mpState.unsub = null;
                 }
+                if (peerConn) {
+                    try { peerConn.close(); } catch (e) {}
+                    peerConn = null;
+                }
+                if (peerInstance) {
+                    try { peerInstance.destroy(); } catch (e) {}
+                    peerInstance = null;
+                }
+                localMpRoom = null;
                 mpState.active = false;
                 mpState.roomCode = null;
                 mpState.role = null;
+                mpState.localTurnSide = 'host';
                 mpState.lastResolvedTurn = 0;
                 document.getElementById('mp-waiting-box')?.classList.add('hidden');
                 document.getElementById('mp-actions-grid')?.classList.remove('hidden');
@@ -700,41 +742,107 @@
                 return code;
             }
 
+            function buildInitialMpRoom(code, hostFighter, guestFighter = null) {
+                return {
+                    code,
+                    status: guestFighter ? 'fighting' : 'waiting',
+                    hostUid: fbUser ? fbUser.uid : 'host',
+                    guestUid: guestFighter ? 'guest' : null,
+                    hostFighter,
+                    guestFighter,
+                    turn: 1,
+                    hostChoice: null,
+                    guestChoice: null,
+                    round: 1,
+                    clockSec: 180,
+                    p1Hp: 100,
+                    p1Stm: 100,
+                    p2Hp: 100,
+                    p2Stm: 100,
+                    ground: false,
+                    logs: [`🏠 Sala ${code} criada por ${formatFighterDisplayName(hostFighter)}.`],
+                    winner: null,
+                    method: null,
+                    updatedAt: Date.now()
+                };
+            }
+
+            function handleIncomingRoomSnapshot(room) {
+                if (!room || room.status === 'waiting') return;
+                if (!fightState || fightState.mpRoomCode !== room.code) {
+                    startMpFightScreen(room);
+                }
+                syncMpRoomStateToFight(room);
+
+                if (
+                    mpState.role === 'host' &&
+                    room.status === 'fighting' &&
+                    room.hostChoice &&
+                    room.guestChoice &&
+                    mpState.lastResolvedTurn !== room.turn
+                ) {
+                    mpState.lastResolvedTurn = room.turn;
+                    resolveMpTurnOnHost(null, room);
+                }
+            }
+
+            window.startLocalTwoPlayerFight = function () {
+                showMpError('');
+                unlockMobileAudio();
+                const p1Fighter = getSelectedMpFighter();
+                const p2List = REAL_ROSTERS_CACHE['Leve'] || [];
+                const p2Fighter = JSON.parse(JSON.stringify(p2List.find(f => f.name !== p1Fighter.name) || p2List[1] || p1Fighter));
+
+                const code = 'LOCAL';
+                localMpRoom = buildInitialMpRoom(code, p1Fighter, p2Fighter);
+                localMpRoom.logs = [`🎮 1v1 Local: ${formatFighterDisplayName(p1Fighter)} (Azul) vs ${formatFighterDisplayName(p2Fighter)} (Vermelho)`];
+
+                mpState.active = true;
+                mpState.roomCode = code;
+                mpState.role = 'local';
+                mpState.localTurnSide = 'host';
+                mpState.lastResolvedTurn = 0;
+
+                handleIncomingRoomSnapshot(localMpRoom);
+            };
+
             window.createMpRoom = async function () {
                 showMpError('');
-                if (!fbUser || !fbDb) {
-                    showMpError('Conectando ao servidor multiplayer, tente novamente em instantes.');
-                    return;
-                }
                 unlockMobileAudio();
                 const code = generateRoomCode();
                 const myFighter = getSelectedMpFighter();
-                const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', code);
 
-                try {
-                    await setDoc(roomRef, {
-                        code,
-                        status: 'waiting',
-                        hostUid: fbUser.uid,
-                        guestUid: null,
-                        hostFighter: myFighter,
-                        guestFighter: null,
-                        turn: 1,
-                        hostChoice: null,
-                        guestChoice: null,
-                        round: 1,
-                        clockSec: 180,
-                        p1Hp: 100,
-                        p1Stm: 100,
-                        p2Hp: 100,
-                        p2Stm: 100,
-                        ground: false,
-                        logs: [`🏠 Sala ${code} criada por ${formatFighterDisplayName(myFighter)}.`],
-                        winner: null,
-                        method: null,
-                        updatedAt: Date.now()
-                    });
+                if (mpTransport === 'firebase' && fbUser && fbDb) {
+                    const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', code);
+                    try {
+                        await setDoc(roomRef, buildInitialMpRoom(code, myFighter));
+                        mpState.active = true;
+                        mpState.roomCode = code;
+                        mpState.role = 'host';
+                        mpState.lastResolvedTurn = 0;
 
+                        document.getElementById('mp-room-code-display').textContent = code;
+                        document.getElementById('mp-waiting-box')?.classList.remove('hidden');
+                        document.getElementById('mp-actions-grid')?.classList.add('hidden');
+                        subscribeMpRoom(code);
+                        return;
+                    } catch (e) {}
+                }
+
+                // PeerJS P2P Host (funciona direto na Vercel!)
+                if (typeof window.Peer === 'undefined') {
+                    showMpError('Biblioteca P2P não carregada. Use o 1v1 Local abaixo ou recarregue a página.');
+                    return;
+                }
+
+                if (peerInstance) {
+                    try { peerInstance.destroy(); } catch (e) {}
+                }
+                const peerId = `pixelufc_${code}`;
+                peerInstance = new window.Peer(peerId);
+
+                peerInstance.on('open', () => {
+                    localMpRoom = buildInitialMpRoom(code, myFighter);
                     mpState.active = true;
                     mpState.roomCode = code;
                     mpState.role = 'host';
@@ -743,55 +851,108 @@
                     document.getElementById('mp-room-code-display').textContent = code;
                     document.getElementById('mp-waiting-box')?.classList.remove('hidden');
                     document.getElementById('mp-actions-grid')?.classList.add('hidden');
+                });
 
-                    subscribeMpRoom(code);
-                } catch (e) {
-                    showMpError('Não foi possível criar a sala agora.');
-                }
+                peerInstance.on('connection', (conn) => {
+                    peerConn = conn;
+                    conn.on('data', (msg) => {
+                        if (!msg || typeof msg !== 'object') return;
+                        if (msg.type === 'join' && localMpRoom && localMpRoom.status === 'waiting') {
+                            localMpRoom.status = 'fighting';
+                            localMpRoom.guestFighter = msg.fighter;
+                            localMpRoom.logs.push(`🔥 ${formatFighterDisplayName(msg.fighter)} entrou na sala! Luta iniciada!`);
+                            conn.send({ type: 'state', room: localMpRoom });
+                            handleIncomingRoomSnapshot(localMpRoom);
+                        } else if (msg.type === 'choice' && localMpRoom) {
+                            localMpRoom.guestChoice = msg.slot;
+                            conn.send({ type: 'state', room: localMpRoom });
+                            handleIncomingRoomSnapshot(localMpRoom);
+                        }
+                    });
+                    conn.on('close', () => {
+                        if (fightState && !fightState.over) {
+                            showMpError('O adversário desconectou da sala.');
+                        }
+                    });
+                });
+
+                peerInstance.on('error', () => {
+                    showMpError('Não foi possível abrir a sala P2P agora. Tente novamente.');
+                });
             };
 
             window.joinMpRoom = async function () {
                 showMpError('');
-                if (!fbUser || !fbDb) {
-                    showMpError('Conectando ao servidor multiplayer, tente novamente em instantes.');
-                    return;
-                }
                 const code = (document.getElementById('input-mp-code')?.value || '').trim().toUpperCase();
                 if (code.length < 4) {
                     showMpError('Digite o código válido da sala (ex: UFC99).');
                     return;
                 }
                 unlockMobileAudio();
-                const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', code);
+                const myFighter = getSelectedMpFighter();
 
-                try {
-                    const snap = await getDoc(roomRef);
-                    if (!snap.exists()) {
-                        showMpError('Sala não encontrada. Verifique o código com seu amigo.');
+                if (mpTransport === 'firebase' && fbUser && fbDb) {
+                    const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', code);
+                    try {
+                        const snap = await getDoc(roomRef);
+                        if (!snap.exists()) {
+                            showMpError('Sala não encontrada. Verifique o código com seu amigo.');
+                            return;
+                        }
+                        const data = snap.data();
+                        if (data.status !== 'waiting' && data.guestUid !== fbUser.uid) {
+                            showMpError('Esta sala já está cheia ou em andamento.');
+                            return;
+                        }
+                        await updateDoc(roomRef, {
+                            status: 'fighting',
+                            guestUid: fbUser.uid,
+                            guestFighter: myFighter,
+                            logs: [...(data.logs || []), `🔥 ${formatFighterDisplayName(myFighter)} entrou na sala! Luta iniciada!`]
+                        });
+
+                        mpState.active = true;
+                        mpState.roomCode = code;
+                        mpState.role = 'guest';
+                        mpState.lastResolvedTurn = 0;
+                        subscribeMpRoom(code);
                         return;
-                    }
-                    const data = snap.data();
-                    if (data.status !== 'waiting' && data.guestUid !== fbUser.uid) {
-                        showMpError('Esta sala já está cheia ou em andamento.');
-                        return;
-                    }
-                    const myFighter = getSelectedMpFighter();
-                    await updateDoc(roomRef, {
-                        status: 'fighting',
-                        guestUid: fbUser.uid,
-                        guestFighter: myFighter,
-                        logs: [...(data.logs || []), `🔥 ${formatFighterDisplayName(myFighter)} entrou na sala! Luta iniciada!`]
-                    });
-
-                    mpState.active = true;
-                    mpState.roomCode = code;
-                    mpState.role = 'guest';
-                    mpState.lastResolvedTurn = 0;
-
-                    subscribeMpRoom(code);
-                } catch (e) {
-                    showMpError('Erro ao entrar na sala.');
+                    } catch (e) {}
                 }
+
+                // PeerJS P2P Guest (conecta direto ao amigo na Vercel!)
+                if (typeof window.Peer === 'undefined') {
+                    showMpError('Biblioteca P2P não carregada. Use o 1v1 Local abaixo.');
+                    return;
+                }
+
+                if (peerInstance) {
+                    try { peerInstance.destroy(); } catch (e) {}
+                }
+                peerInstance = new window.Peer();
+                peerInstance.on('open', () => {
+                    const conn = peerInstance.connect(`pixelufc_${code}`, { reliable: true });
+                    peerConn = conn;
+                    conn.on('open', () => {
+                        mpState.active = true;
+                        mpState.roomCode = code;
+                        mpState.role = 'guest';
+                        mpState.lastResolvedTurn = 0;
+                        conn.send({ type: 'join', fighter: myFighter });
+                    });
+                    conn.on('data', (msg) => {
+                        if (msg && msg.type === 'state' && msg.room) {
+                            localMpRoom = msg.room;
+                            handleIncomingRoomSnapshot(msg.room);
+                        }
+                    });
+                    conn.on('error', () => {
+                        showMpError('Sala não encontrada. Confira o código com seu amigo.');
+                    });
+                });
+                peerInstance.on('error', () => {
+                    showMpError('Sala não encontrada ou expirada. Verifique o código.');
+                });
             };
 
             function subscribeMpRoom(code) {
@@ -809,7 +970,6 @@
 
                     syncMpRoomStateToFight(room);
 
-                    // Host resolves the turn once both players have submitted their choices
                     if (
                         mpState.role === 'host' &&
                         room.status === 'fighting' &&
@@ -831,7 +991,8 @@
 
                 const p1Data = room.hostFighter;
                 const p2Data = room.guestFighter;
-                const isHost = mpState.role === 'host';
+                const isHost = mpState.role === 'host' || mpState.role === 'local';
+                const isLocal = mpState.role === 'local';
 
                 fightState = {
                     mpRoomCode: room.code,
@@ -885,8 +1046,8 @@
                     }
                 };
 
-                document.getElementById('hud-p1-name').textContent = `${p1Data.country} ${formatFighterDisplayName(p1Data)} ${isHost ? '(Você)' : ''}`;
-                document.getElementById('hud-p2-name').textContent = `${p2Data.country} ${formatFighterDisplayName(p2Data)} ${!isHost ? '(Você)' : ''}`;
+                document.getElementById('hud-p1-name').textContent = `${p1Data.country} ${formatFighterDisplayName(p1Data)} ${isLocal ? '(P1)' : (isHost ? '(Você)' : '')}`;
+                document.getElementById('hud-p2-name').textContent = `${p2Data.country} ${formatFighterDisplayName(p2Data)} ${isLocal ? '(P2)' : (!isHost ? '(Você)' : '')}`;
                 document.getElementById('walkout-banner')?.classList.add('hidden');
                 showScreen('fight');
                 playWalkoutSong(UFC_FIGHT_THEME_SONG, true);
@@ -947,19 +1108,20 @@
 
                 updateFightHUD();
 
-                const myChoice = mpState.role === 'host' ? room.hostChoice : room.guestChoice;
-                const oppChoice = mpState.role === 'host' ? room.guestChoice : room.hostChoice;
                 const pill = document.getElementById('sim-status-pill');
 
                 if (room.status === 'finished' && !fightState.over) {
                     fightState.over = true;
                     setDecisionButtonsEnabled(false, false);
                     stopWalkoutMusic();
+                    const isLocal = mpState.role === 'local';
                     const iWon = (mpState.role === 'host' && room.winner === 'host') || (mpState.role === 'guest' && room.winner === 'guest');
-                    if (iWon) playSfx('win');
-                    document.getElementById('result-badge').textContent = '1V1 MULTIPLAYER ONLINE';
-                    document.getElementById('result-title').textContent = iWon ? '🏆 Você Venceu o 1v1!' : '❌ Seu Adversário Venceu!';
-                    document.getElementById('result-subtitle').textContent = `Método: ${room.method || 'Fim de Combate'} • Sala ${room.code}`;
+                    playSfx('win');
+                    document.getElementById('result-badge').textContent = isLocal ? '1V1 LOCAL' : '1V1 MULTIPLAYER ONLINE';
+                    document.getElementById('result-title').textContent = isLocal
+                        ? (room.winner === 'host' ? '🏆 Jogador 1 (Azul) Venceu!' : '🏆 Jogador 2 (Vermelho) Venceu!')
+                        : (iWon ? '🏆 Você Venceu o 1v1!' : '❌ Seu Adversário Venceu!');
+                    document.getElementById('result-subtitle').textContent = `Método: ${room.method || 'Fim de Combate'}`;
                     document.getElementById('result-rewards').innerHTML = `
                         <div>Azul (${formatFighterDisplayName(room.hostFighter)}): <strong>${Math.max(0, Math.round(room.p1Hp))}% HP</strong></div>
                         <div>Vermelho (${formatFighterDisplayName(room.guestFighter)}): <strong>${Math.max(0, Math.round(room.p2Hp))}% HP</strong></div>
@@ -967,6 +1129,24 @@
                     document.getElementById('result-modal').classList.remove('hidden');
                     return;
                 }
+
+                if (mpState.role === 'local') {
+                    fightState.awaitingDecision = true;
+                    setDecisionButtonsEnabled(true, true);
+                    if (pill) {
+                        const isP1Turn = mpState.localTurnSide === 'host';
+                        pill.textContent = isP1Turn
+                            ? `🔵 TURNO ${room.turn} • VEZ DO JOGADOR 1 (AZUL)!`
+                            : `🔴 TURNO ${room.turn} • VEZ DO JOGADOR 2 (VERMELHO)!`;
+                        pill.className = isP1Turn
+                            ? 'absolute bottom-3 left-1/2 -translate-x-1/2 bg-sky-500 text-slate-950 border border-sky-200 rounded-full px-4 py-1 text-[11px] font-black shadow-lg whitespace-nowrap'
+                            : 'absolute bottom-3 left-1/2 -translate-x-1/2 bg-rose-500 text-white border border-rose-200 rounded-full px-4 py-1 text-[11px] font-black shadow-lg whitespace-nowrap';
+                    }
+                    return;
+                }
+
+                const myChoice = mpState.role === 'host' ? room.hostChoice : room.guestChoice;
+                const oppChoice = mpState.role === 'host' ? room.guestChoice : room.hostChoice;
 
                 if (!myChoice) {
                     fightState.awaitingDecision = true;
@@ -983,6 +1163,48 @@
                     if (pill) {
                         pill.textContent = '⏳ Aguardando escolha do adversário...';
                         pill.className = 'absolute bottom-3 left-1/2 -translate-x-1/2 bg-[#090d16]/90 border border-sky-500/60 rounded-full px-4 py-1 text-[11px] font-extrabold text-sky-300 shadow-lg whitespace-nowrap';
+                    }
+                }
+            }
+
+            async function submitMpTurnChoice(slot) {
+                if (!mpState.active || !mpState.roomCode) return;
+
+                if (mpState.role === 'local' && localMpRoom) {
+                    if (mpState.localTurnSide === 'host') {
+                        localMpRoom.hostChoice = slot;
+                        mpState.localTurnSide = 'guest';
+                        syncMpRoomStateToFight(localMpRoom);
+                    } else {
+                        localMpRoom.guestChoice = slot;
+                        mpState.localTurnSide = 'host';
+                        resolveMpTurnOnHost(null, localMpRoom);
+                    }
+                    return;
+                }
+
+                fightState.awaitingDecision = false;
+                setDecisionButtonsEnabled(false, false);
+
+                if (mpTransport === 'firebase' && fbDb) {
+                    const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', mpState.roomCode);
+                    const field = mpState.role === 'host' ? 'hostChoice' : 'guestChoice';
+                    try {
+                        await updateDoc(roomRef, { [field]: slot });
+                    } catch (e) {}
+                    return;
+                }
+
+                // PeerJS P2P
+                if (mpState.role === 'host' && localMpRoom) {
+                    localMpRoom.hostChoice = slot;
+                    if (peerConn) peerConn.send({ type: 'state', room: localMpRoom });
+                    handleIncomingRoomSnapshot(localMpRoom);
+                } else if (mpState.role === 'guest' && peerConn) {
+                    peerConn.send({ type: 'choice', slot });
+                    if (localMpRoom) {
+                        localMpRoom.guestChoice = slot;
+                        syncMpRoomStateToFight(localMpRoom);
                     }
                 }
             }
@@ -1121,7 +1343,7 @@
                 }
 
                 try {
-                    await updateDoc(roomRef, {
+                    const updates = {
                         status,
                         winner,
                         method,
@@ -1137,7 +1359,17 @@
                         ground,
                         logs: newLogs.slice(-20),
                         updatedAt: Date.now()
-                    });
+                    };
+
+                    if (roomRef) {
+                        await updateDoc(roomRef, updates);
+                    } else if (localMpRoom) {
+                        Object.assign(localMpRoom, updates);
+                        if (peerConn) {
+                            peerConn.send({ type: 'state', room: localMpRoom });
+                        }
+                        syncMpRoomStateToFight(localMpRoom);
+                    }
                 } catch (e) {}
             }
 
