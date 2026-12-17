@@ -38,6 +38,8 @@
             display: block;
             width: 100%;
             height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
         }
         ::-webkit-scrollbar {
             width: 6px;
@@ -50,12 +52,115 @@
             background: #262f45;
             border-radius: 9999px;
         }
+
+        /* ===== MENU INICIAL ESTILO EA FC ===== */
+        #screen-title {
+            position: relative;
+            overflow: hidden;
+        }
+        .ea-orb {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(80px);
+            opacity: 0.55;
+            pointer-events: none;
+            animation: eaOrbFloat 12s ease-in-out infinite;
+        }
+        .ea-orb-1 {
+            width: 420px; height: 420px;
+            background: radial-gradient(circle, #dc2626 0%, transparent 70%);
+            top: -120px; left: -80px;
+        }
+        .ea-orb-2 {
+            width: 380px; height: 380px;
+            background: radial-gradient(circle, #1d4ed8 0%, transparent 70%);
+            bottom: -100px; right: -60px;
+            animation-delay: -4s;
+        }
+        .ea-orb-3 {
+            width: 280px; height: 280px;
+            background: radial-gradient(circle, #f59e0b 0%, transparent 70%);
+            top: 40%; left: 45%;
+            opacity: 0.25;
+            animation-delay: -7s;
+        }
+        @keyframes eaOrbFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(30px, -20px) scale(1.08); }
+        }
+        .ea-scanlines {
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0,0,0,0.08) 2px,
+                rgba(0,0,0,0.08) 4px
+            );
+            pointer-events: none;
+            z-index: 1;
+        }
+        .ea-title-glow {
+            text-shadow:
+                0 0 20px rgba(220, 38, 38, 0.55),
+                0 0 60px rgba(220, 38, 38, 0.25),
+                0 4px 0 #3f0a0a;
+        }
+        .ea-menu-card {
+            position: relative;
+            background: linear-gradient(145deg, rgba(20, 24, 38, 0.95), rgba(10, 12, 20, 0.98));
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+            overflow: hidden;
+        }
+        .ea-menu-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, transparent 40%, rgba(255,255,255,0.04) 50%, transparent 60%);
+            transform: translateX(-120%);
+            transition: transform 0.5s ease;
+        }
+        .ea-menu-card:hover {
+            transform: translateY(-4px) scale(1.015);
+            border-color: rgba(248, 113, 113, 0.55);
+            box-shadow: 0 12px 40px rgba(220, 38, 38, 0.18), 0 0 0 1px rgba(220, 38, 38, 0.15);
+        }
+        .ea-menu-card:hover::before {
+            transform: translateX(120%);
+        }
+        .ea-menu-card.primary {
+            border-color: rgba(220, 38, 38, 0.45);
+            background: linear-gradient(145deg, rgba(80, 15, 20, 0.9), rgba(15, 10, 18, 0.98));
+        }
+        .ea-menu-card.primary:hover {
+            border-color: rgba(251, 191, 36, 0.6);
+            box-shadow: 0 14px 44px rgba(251, 191, 36, 0.15), 0 0 0 1px rgba(251, 191, 36, 0.2);
+        }
+        .ea-pulse {
+            animation: eaPulse 2.4s ease-in-out infinite;
+        }
+        @keyframes eaPulse {
+            0%, 100% { opacity: 0.55; }
+            50% { opacity: 1; }
+        }
+        .ea-logo-badge {
+            background: linear-gradient(135deg, #dc2626, #9f1239 40%, #450a0a);
+            box-shadow: 0 0 24px rgba(220, 38, 38, 0.45), inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+        #app-header.header-hidden {
+            display: none;
+        }
+        #app-footer.footer-hidden {
+            display: none;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#07090f] text-slate-100 select-none">
 
     <!-- Barra superior com seleção de dificuldade, volume, som, redes e saída da carreira -->
-    <header class="w-full bg-[#0c101a]/95 border-b border-slate-800/90 px-4 py-3 sticky top-0 z-30 backdrop-blur">
+    <header id="app-header" class="header-hidden w-full bg-[#0c101a]/95 border-b border-slate-800/90 px-4 py-3 sticky top-0 z-30 backdrop-blur">
         <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
             <div class="flex items-center gap-3">
                 <div class="bg-gradient-to-br from-red-600 to-rose-800 text-white font-pixel text-[10px] sm:text-xs px-2.5 py-2 rounded-lg shadow">
@@ -113,11 +218,92 @@
     <!-- Conteúdo principal -->
     <main class="flex-1 w-full max-w-6xl mx-auto p-3 sm:p-5 flex flex-col">
 
+        <!-- TELA 0: MENU INICIAL ESTILO EA FC -->
+        <section id="screen-title" class="flex-1 flex flex-col relative min-h-[70vh] rounded-3xl border border-slate-800/80 bg-[#05070e] overflow-hidden">
+            <div class="ea-orb ea-orb-1"></div>
+            <div class="ea-orb ea-orb-2"></div>
+            <div class="ea-orb ea-orb-3"></div>
+            <div class="ea-scanlines"></div>
+
+            <div class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12 gap-8">
+                <!-- Logo / marca -->
+                <div class="text-center space-y-3">
+                    <div class="inline-flex items-center gap-2 ea-logo-badge text-white font-pixel text-[10px] sm:text-xs px-3.5 py-2 rounded-xl tracking-widest">
+                        UFC · PIXEL EDITION
+                    </div>
+                    <h1 class="font-black text-4xl sm:text-6xl md:text-7xl tracking-tighter text-white ea-title-glow leading-none">
+                        PIXEL <span class="text-red-500">UFC</span>
+                    </h1>
+                    <p class="font-pixel text-[9px] sm:text-[11px] text-amber-300/90 tracking-[0.25em] ea-pulse">
+                        MODO CARREIRA
+                    </p>
+                    <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
+                        Construa sua lenda no octógono. Treine, rivalize, conquiste o cinturão.
+                    </p>
+                </div>
+
+                <!-- Cards de menu -->
+                <div class="w-full max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <button type="button" onclick="enterCareerFromMenu('custom')" class="ea-menu-card primary arcade-btn rounded-2xl p-4 sm:p-5 text-left flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-red-500 to-rose-800 flex items-center justify-center text-2xl shadow-lg shrink-0">🥊</div>
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300/90">Principal</div>
+                            <div class="text-base sm:text-lg font-black text-white">Criar Lutador</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">Monte do zero e suba até o título</div>
+                        </div>
+                    </button>
+
+                    <button type="button" onclick="enterCareerFromMenu('real')" class="ea-menu-card arcade-btn rounded-2xl p-4 sm:p-5 text-left flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-orange-700 flex items-center justify-center text-2xl shadow-lg shrink-0">🏆</div>
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Lendas</div>
+                            <div class="text-base sm:text-lg font-black text-white">Lutador Real</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">Assuma um atleta do ranking UFC</div>
+                        </div>
+                    </button>
+
+                    <button type="button" onclick="enterCareerFromMenu('mp')" class="ea-menu-card arcade-btn rounded-2xl p-4 sm:p-5 text-left flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-sky-500 to-blue-800 flex items-center justify-center text-2xl shadow-lg shrink-0">🌐</div>
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-400/90">Online / Local</div>
+                            <div class="text-base sm:text-lg font-black text-white">Desafio 1v1</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">Sala online ou mesmo dispositivo</div>
+                        </div>
+                    </button>
+
+                    <button type="button" onclick="enterCareerFromMenu('custom')" class="ea-menu-card arcade-btn rounded-2xl p-4 sm:p-5 text-left flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-900 flex items-center justify-center text-2xl shadow-lg shrink-0">⚡</div>
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-violet-300/90">Ultimate</div>
+                            <div class="text-base sm:text-lg font-black text-white">Iniciar Carreira</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">Atalho direto para criar seu atleta</div>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Barra inferior do menu -->
+                <div class="w-full max-w-2xl flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+                    <div class="flex items-center gap-3 text-[11px] text-slate-500 font-semibold">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Servidores online</span>
+                        <span class="hidden sm:inline">•</span>
+                        <span class="hidden sm:inline">Build Pixel Career</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a href="https://discord.gg/EmbZuWzd8W" target="_blank" rel="noopener noreferrer" class="arcade-btn text-[11px] font-bold px-3 py-1.5 rounded-lg bg-[#5865F2]/20 border border-[#5865F2]/40 text-indigo-200 hover:bg-[#5865F2]/35">Discord</a>
+                        <a href="https://www.instagram.com/pedro.kgz/" target="_blank" rel="noopener noreferrer" class="arcade-btn text-[11px] font-bold px-3 py-1.5 rounded-lg bg-pink-500/15 border border-pink-500/40 text-pink-200 hover:bg-pink-500/25">@pedro.kgz</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- TELA 1: CRIAÇÃO DE LUTADOR, LUTADOR REAL OU 1V1 MULTIPLAYER -->
-        <section id="screen-create" class="flex-1 flex flex-col gap-4">
+        <section id="screen-create" class="hidden flex-1 flex flex-col gap-4">
             <div class="bg-gradient-to-r from-[#141926] via-[#1c1322] to-[#141926] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
+                        <button type="button" onclick="showScreen('title')" class="arcade-btn text-[10px] font-bold text-slate-400 hover:text-white mb-2 inline-flex items-center gap-1">
+                            ← Menu Principal
+                        </button>
                         <div class="inline-block font-pixel text-[9px] text-amber-400 bg-amber-400/10 border border-amber-400/30 px-2.5 py-1 rounded-full mb-2">
                             MODO CARREIRA
                         </div>
@@ -798,7 +984,7 @@
                 </div>
             </div>
 
-            <div class="relative w-full h-[275px] sm:h-[345px] bg-[#060911] border-2 border-slate-700 rounded-2xl overflow-hidden shadow-2xl">
+            <div class="relative w-full h-[300px] sm:h-[390px] bg-[#060911] border-2 border-slate-700 rounded-2xl overflow-hidden shadow-2xl">
                 <canvas id="octagon-canvas"></canvas>
 
                 <div id="walkout-banner" class="hidden absolute top-3 left-3 right-3 bg-black/85 border border-amber-400/70 rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 z-10">
@@ -815,6 +1001,16 @@
 
                 <div id="sim-status-pill" class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-[#090d16]/90 border border-slate-600/80 rounded-full px-4 py-1 text-[11px] font-extrabold text-sky-300 shadow-lg whitespace-nowrap">
                     ⚡ Simulação em tempo real...
+                </div>
+
+                <!-- Banner de finalização (KO / Submission / Decisão) -->
+                <div id="finish-banner" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center pointer-events-none">
+                    <div class="bg-black/70 absolute inset-0 transition-opacity" id="finish-banner-bg"></div>
+                    <div class="relative text-center px-4 space-y-2">
+                        <div id="finish-banner-method" class="font-pixel text-[11px] sm:text-sm tracking-wider text-amber-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">FINALIZAÇÃO</div>
+                        <div id="finish-banner-title" class="font-pixel text-xl sm:text-3xl text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.95)]">MATA-LEÃO!</div>
+                        <div id="finish-banner-sub" class="text-xs sm:text-sm font-extrabold text-slate-200 mt-1"></div>
+                    </div>
                 </div>
             </div>
 
@@ -861,7 +1057,7 @@
     </main>
 
     <!-- Rodapé com links da comunidade (Discord e Instagram @pedro.kgz) -->
-    <footer class="w-full bg-[#0c101a]/95 border-t border-slate-800/90 px-4 py-4 mt-4">
+    <footer id="app-footer" class="footer-hidden w-full bg-[#0c101a]/95 border-t border-slate-800/90 px-4 py-4 mt-4">
         <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <div class="text-center sm:text-left">
                 <div class="text-xs font-extrabold text-white">PIXEL UFC <span class="text-red-500">CARREIRA</span></div>
@@ -3263,67 +3459,151 @@
                 const glove = f.gloveColor || '#dc2626';
                 const hair = f.hair || 'short';
                 const hairColor = f.hairColor || '#111827';
+                // Sombra da pele (tom mais escuro) para volume
+                const skinDark = (() => {
+                    try {
+                        const c = skin.replace('#','');
+                        const r = Math.max(0, parseInt(c.slice(0,2),16) - 35);
+                        const g = Math.max(0, parseInt(c.slice(2,4),16) - 30);
+                        const b = Math.max(0, parseInt(c.slice(4,6),16) - 25);
+                        return `rgb(${r},${g},${b})`;
+                    } catch(e) { return '#a67c4a'; }
+                })();
+                const shortsDark = (() => {
+                    try {
+                        const c = shorts.replace('#','');
+                        const r = Math.max(0, parseInt(c.slice(0,2),16) - 40);
+                        const g = Math.max(0, parseInt(c.slice(2,4),16) - 35);
+                        const b = Math.max(0, parseInt(c.slice(4,6),16) - 30);
+                        return `rgb(${r},${g},${b})`;
+                    } catch(e) { return '#7f1d1d'; }
+                })();
 
                 let hairSvg = '';
                 if (hair === 'short') {
-                    hairSvg = `<rect x="28" y="8" width="44" height="10" fill="${hairColor}"/>`;
+                    hairSvg = `<rect x="27" y="7" width="46" height="11" fill="${hairColor}"/><rect x="29" y="9" width="42" height="5" fill="${hairColor}" opacity="0.7"/>`;
                 } else if (hair === 'mullet') {
-                    hairSvg = `<rect x="28" y="7" width="44" height="10" fill="${hairColor}"/><rect x="23" y="14" width="8" height="22" fill="${hairColor}"/><rect x="69" y="14" width="8" height="22" fill="${hairColor}"/>`;
+                    hairSvg = `<rect x="27" y="6" width="46" height="11" fill="${hairColor}"/><rect x="22" y="13" width="9" height="24" fill="${hairColor}"/><rect x="69" y="13" width="9" height="24" fill="${hairColor}"/><rect x="24" y="14" width="5" height="18" fill="${hairColor}" opacity="0.6"/><rect x="71" y="14" width="5" height="18" fill="${hairColor}" opacity="0.6"/>`;
                 } else if (hair === 'fade') {
-                    hairSvg = `<rect x="30" y="5" width="40" height="11" fill="${hairColor}"/><rect x="28" y="13" width="44" height="5" fill="${hairColor}" opacity="0.75"/>`;
+                    hairSvg = `<rect x="30" y="4" width="40" height="12" fill="${hairColor}"/><rect x="27" y="12" width="46" height="6" fill="${hairColor}" opacity="0.7"/><rect x="28" y="16" width="44" height="3" fill="${hairColor}" opacity="0.4"/>`;
                 } else if (hair === 'mohawk') {
-                    hairSvg = `<rect x="42" y="3" width="16" height="15" fill="${hairColor}"/><rect x="32" y="13" width="36" height="5" fill="${hairColor}" opacity="0.6"/>`;
+                    hairSvg = `<rect x="42" y="1" width="16" height="16" fill="${hairColor}"/><rect x="44" y="2" width="12" height="12" fill="${hairColor}" opacity="0.85"/><rect x="32" y="12" width="36" height="6" fill="${hairColor}" opacity="0.55"/>`;
                 } else if (hair === 'afro') {
-                    hairSvg = `<rect x="22" y="4" width="56" height="16" fill="${hairColor}"/><rect x="25" y="6" width="50" height="10" fill="${hairColor}" opacity="0.85"/>`;
+                    hairSvg = `<rect x="20" y="2" width="60" height="18" fill="${hairColor}"/><rect x="24" y="4" width="52" height="12" fill="${hairColor}" opacity="0.85"/><rect x="28" y="6" width="44" height="8" fill="${hairColor}" opacity="0.7"/>`;
                 } else if (hair === 'braids') {
-                    hairSvg = `<rect x="28" y="8" width="44" height="10" fill="${hairColor}"/><rect x="32" y="8" width="4" height="11" fill="#0f172a" opacity="0.45"/><rect x="42" y="8" width="4" height="11" fill="#0f172a" opacity="0.45"/><rect x="54" y="8" width="4" height="11" fill="#0f172a" opacity="0.45"/><rect x="64" y="8" width="4" height="11" fill="#0f172a" opacity="0.45"/>`;
+                    hairSvg = `<rect x="27" y="7" width="46" height="11" fill="${hairColor}"/><rect x="31" y="7" width="4" height="13" fill="#0f172a" opacity="0.5"/><rect x="40" y="7" width="4" height="13" fill="#0f172a" opacity="0.5"/><rect x="49" y="7" width="4" height="13" fill="#0f172a" opacity="0.5"/><rect x="58" y="7" width="4" height="13" fill="#0f172a" opacity="0.5"/><rect x="67" y="7" width="4" height="13" fill="#0f172a" opacity="0.5"/>`;
                 } else if (hair === 'samurai') {
-                    hairSvg = `<rect x="43" y="2" width="14" height="8" fill="${hairColor}"/><rect x="28" y="9" width="44" height="9" fill="${hairColor}" opacity="0.9"/>`;
+                    hairSvg = `<rect x="42" y="1" width="16" height="9" fill="${hairColor}"/><rect x="44" y="0" width="12" height="5" fill="${hairColor}" opacity="0.8"/><rect x="27" y="8" width="46" height="10" fill="${hairColor}"/>`;
+                } else if (hair === 'bald') {
+                    hairSvg = '';
                 }
 
                 return `
                     <svg viewBox="0 0 100 100" class="w-full h-full" shape-rendering="crispEdges">
-                        <ellipse cx="50" cy="92" rx="26" ry="5" fill="rgba(0,0,0,0.45)"/>
-                        <rect x="33" y="68" width="11" height="21" fill="#0f172a"/>
-                        <rect x="56" y="68" width="11" height="21" fill="#0f172a"/>
-                        <rect x="35" y="70" width="7" height="14" fill="${skin}"/>
-                        <rect x="58" y="70" width="7" height="14" fill="${skin}"/>
-                        <rect x="31" y="85" width="15" height="6" fill="#f8fafc"/>
-                        <rect x="54" y="85" width="15" height="6" fill="#f8fafc"/>
-                        <rect x="29" y="54" width="42" height="16" fill="#0f172a"/>
-                        <rect x="31" y="56" width="38" height="12" fill="${shorts}"/>
-                        <rect x="31" y="65" width="38" height="3" fill="#ffffff"/>
-                        <rect x="29" y="39" width="42" height="16" fill="#0f172a"/>
-                        <rect x="31" y="41" width="38" height="12" fill="${skin}"/>
-                        <rect x="18" y="42" width="11" height="15" fill="#0f172a"/>
-                        <rect x="20" y="44" width="7" height="11" fill="${skin}"/>
-                        <rect x="18" y="54" width="11" height="10" fill="${glove}"/>
-                        <rect x="71" y="42" width="11" height="15" fill="#0f172a"/>
-                        <rect x="73" y="44" width="7" height="11" fill="${skin}"/>
-                        <rect x="71" y="54" width="11" height="10" fill="${glove}"/>
-                        <rect x="26" y="14" width="48" height="26" fill="#0f172a"/>
-                        <rect x="28" y="16" width="44" height="22" fill="${skin}"/>
+                        <!-- Sombra no chão -->
+                        <ellipse cx="50" cy="94" rx="28" ry="5" fill="rgba(0,0,0,0.5)"/>
+                        <!-- Pernas / calças -->
+                        <rect x="32" y="66" width="13" height="24" fill="#0f172a"/>
+                        <rect x="55" y="66" width="13" height="24" fill="#0f172a"/>
+                        <rect x="34" y="68" width="9" height="16" fill="${skin}"/>
+                        <rect x="57" y="68" width="9" height="16" fill="${skin}"/>
+                        <rect x="33" y="82" width="11" height="4" fill="${skinDark}"/>
+                        <rect x="56" y="82" width="11" height="4" fill="${skinDark}"/>
+                        <!-- Tênis / pés -->
+                        <rect x="30" y="87" width="16" height="6" fill="#f8fafc"/>
+                        <rect x="54" y="87" width="16" height="6" fill="#f8fafc"/>
+                        <rect x="30" y="90" width="16" height="2" fill="#cbd5e1"/>
+                        <rect x="54" y="90" width="16" height="2" fill="#cbd5e1"/>
+                        <!-- Shorts com volume -->
+                        <rect x="28" y="52" width="44" height="18" fill="#0f172a"/>
+                        <rect x="30" y="54" width="40" height="14" fill="${shorts}"/>
+                        <rect x="30" y="54" width="8" height="14" fill="${shortsDark}" opacity="0.55"/>
+                        <rect x="30" y="54" width="3" height="14" fill="rgba(255,255,255,0.3)"/>
+                        <rect x="67" y="54" width="3" height="14" fill="rgba(255,255,255,0.3)"/>
+                        <rect x="30" y="64" width="40" height="3" fill="#ffffff"/>
+                        <rect x="48" y="54" width="3" height="14" fill="rgba(0,0,0,0.22)"/>
+                        <rect x="44" y="56" width="10" height="4" fill="rgba(255,255,255,0.18)"/>
+                        <!-- Tronco musculoso -->
+                        <rect x="28" y="34" width="44" height="20" fill="#0f172a"/>
+                        <rect x="30" y="36" width="40" height="16" fill="${skin}"/>
+                        <rect x="30" y="36" width="8" height="16" fill="${skinDark}" opacity="0.45"/>
+                        <rect x="34" y="37" width="12" height="7" fill="${skinDark}" opacity="0.22"/>
+                        <rect x="52" y="37" width="12" height="7" fill="${skinDark}" opacity="0.22"/>
+                        <rect x="48" y="45" width="3" height="6" fill="${skinDark}" opacity="0.2"/>
+                        <rect x="40" y="46" width="7" height="2" fill="${skinDark}" opacity="0.18"/>
+                        <rect x="51" y="46" width="7" height="2" fill="${skinDark}" opacity="0.18"/>
+                        <!-- Braços + luvas UFC -->
+                        <rect x="12" y="38" width="16" height="16" fill="#0f172a"/>
+                        <rect x="14" y="40" width="12" height="12" fill="${skin}"/>
+                        <rect x="11" y="52" width="17" height="14" fill="#0f172a"/>
+                        <rect x="13" y="53" width="14" height="12" fill="${glove}"/>
+                        <rect x="15" y="55" width="10" height="4" fill="rgba(255,255,255,0.22)"/>
+                        <rect x="13" y="61" width="14" height="2" fill="rgba(0,0,0,0.25)"/>
+                        <rect x="72" y="38" width="16" height="16" fill="#0f172a"/>
+                        <rect x="74" y="40" width="12" height="12" fill="${skin}"/>
+                        <rect x="72" y="52" width="17" height="14" fill="#0f172a"/>
+                        <rect x="74" y="53" width="14" height="12" fill="${glove}"/>
+                        <rect x="76" y="55" width="10" height="4" fill="rgba(255,255,255,0.22)"/>
+                        <rect x="74" y="61" width="14" height="2" fill="rgba(0,0,0,0.25)"/>
+                        <!-- Cabeça -->
+                        <rect x="24" y="10" width="52" height="30" fill="#0f172a"/>
+                        <rect x="26" y="12" width="48" height="26" fill="${skin}"/>
+                        <rect x="26" y="12" width="8" height="26" fill="${skinDark}" opacity="0.35"/>
+                        <rect x="22" y="22" width="5" height="9" fill="${skinDark}"/>
+                        <rect x="73" y="22" width="5" height="9" fill="${skinDark}"/>
                         ${hairSvg}
-                        <rect x="28" y="18" width="44" height="4" fill="#f8fafc"/>
-                        <rect x="36" y="24" width="8" height="7" fill="#0f172a"/>
-                        <rect x="38" y="25" width="3" height="3" fill="#ffffff"/>
-                        <rect x="56" y="24" width="8" height="7" fill="#0f172a"/>
-                        <rect x="58" y="25" width="3" height="3" fill="#ffffff"/>
-                        <rect x="32" y="33" width="36" height="5" fill="#1f2937"/>
+                        <!-- Sobrancelhas -->
+                        <rect x="34" y="20" width="11" height="3" fill="#0f172a"/>
+                        <rect x="55" y="20" width="11" height="3" fill="#0f172a"/>
+                        <!-- Olhos -->
+                        <rect x="35" y="24" width="10" height="8" fill="#0f172a"/>
+                        <rect x="37" y="25" width="5" height="5" fill="#ffffff"/>
+                        <rect x="38" y="26" width="2" height="2" fill="#1e3a5f"/>
+                        <rect x="55" y="24" width="10" height="8" fill="#0f172a"/>
+                        <rect x="57" y="25" width="5" height="5" fill="#ffffff"/>
+                        <rect x="58" y="26" width="2" height="2" fill="#1e3a5f"/>
+                        <!-- Nariz / boca / maxilar -->
+                        <rect x="46" y="31" width="7" height="5" fill="${skinDark}" opacity="0.55"/>
+                        <rect x="38" y="36" width="24" height="3" fill="#1f2937"/>
+                        <rect x="40" y="34" width="20" height="2" fill="${skinDark}" opacity="0.25"/>
                     </svg>
                 `;
             }
 
             function showScreen(screenName) {
-                ['screen-create', 'screen-hub', 'screen-fight'].forEach(id => {
+                ['screen-title', 'screen-create', 'screen-hub', 'screen-fight'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el) el.classList.toggle('hidden', id !== `screen-${screenName}`);
                 });
+                const isTitle = screenName === 'title';
+                const header = document.getElementById('app-header');
+                const footer = document.getElementById('app-footer');
+                if (header) header.classList.toggle('header-hidden', isTitle);
+                if (footer) footer.classList.toggle('footer-hidden', isTitle);
+
                 const resetBtn = document.getElementById('btn-reset-top');
                 if (resetBtn) {
-                    resetBtn.classList.toggle('hidden', screenName === 'create');
+                    resetBtn.classList.toggle('hidden', screenName === 'create' || screenName === 'title');
+                }
+
+                // Main container width: full immersive on title
+                const main = document.querySelector('main');
+                if (main) {
+                    if (isTitle) {
+                        main.classList.remove('max-w-6xl', 'p-3', 'sm:p-5');
+                        main.classList.add('max-w-5xl', 'p-2', 'sm:p-4');
+                    } else {
+                        main.classList.add('max-w-6xl', 'p-3', 'sm:p-5');
+                        main.classList.remove('max-w-5xl', 'p-2', 'sm:p-4');
+                    }
                 }
             }
+
+            window.enterCareerFromMenu = function (mode) {
+                unlockMobileAudio();
+                showScreen('create');
+                setStartMode(mode || 'custom');
+            };
 
             window.setStartMode = function (mode) {
                 const isCustom = mode === 'custom';
@@ -4005,7 +4285,7 @@
                 }
                 career = null;
                 selectedOpponentId = null;
-                showScreen('create');
+                showScreen('title');
             };
 
             function renderHub() {
@@ -4412,6 +4692,7 @@
                 document.getElementById('hud-p1-name').textContent = `${player.country} ${formatFighterDisplayName(player)}`;
                 document.getElementById('hud-p2-name').textContent = `${opp.country} ${formatFighterDisplayName(opp)}`;
                 document.getElementById('fight-log').innerHTML = '';
+                document.getElementById('finish-banner')?.classList.add('hidden');
 
                 updateFightHUD();
                 setDecisionButtonsEnabled(false, false);
@@ -4632,20 +4913,25 @@
                         p1.stm = Math.max(0, p1.stm - 16);
                         const subChance = Math.min(0.82, Math.max(0.18, 0.34 + (p1.data.stats.bjj - p2.data.stats.bjj) * 0.012 + (p2.hp < 40 ? 0.16 : 0) + diff.playerHitBias));
                         if (Math.random() < subChance) {
-                            p1.animPose = 'takedown';
-                            p1.animTimer = 24;
+                            p1.animPose = 'sub_lock';
+                            p1.animTimer = 28;
+                            p2.animPose = 'sub_tap';
+                            p2.animTimer = 28;
                             spawnImpactSparks(p2.x, '#a855f7', 0.66, 20);
-                            playSfx('win');
-                            if (p2.hp <= 32) {
+                            playSfx('takedown');
+                            // Finalização completa se o adversário estiver enfraquecido, ou chance extra com BJJ alto
+                            const finishNow = p2.hp <= 38 || (p2.hp <= 55 && Math.random() < 0.35 + (p1.data.stats.bjj - 70) * 0.01);
+                            if (finishNow) {
                                 p2.hp = 0;
                                 updateFightHUD();
-                                endFight(true, 'Finalização (Mata-Leão)');
+                                startFinishAnimation(true, 'Finalização (Mata-Leão)');
                                 return;
                             } else {
                                 const dmg = Math.max(5, Math.round((13 + Math.random() * 5) * diff.playerDmgMult));
                                 p2.hp = Math.max(0, p2.hp - dmg);
                                 spawnFloatingText(p2.x, `QUASE! -${dmg}`, '#a855f7');
                                 addFightLog(`🥋 Encaixou justa! ${p2.name} escapa por pouco, mas sente o golpe (-${dmg} HP).`, 'text-purple-300 font-bold');
+                                if (checkFightEnd()) return;
                             }
                         } else {
                             spawnFloatingText(p2.x, 'ESCAPOU!', '#f87171');
@@ -4760,12 +5046,13 @@
 
             function checkFightEnd() {
                 const { p1, p2 } = fightState;
+                if (fightState.finishAnim) return true;
                 if (p2.hp <= 0) {
-                    endFight(true, p1.ground ? 'Nocaute Técnico (Ground & Pound)' : 'Nocaute (KO)');
+                    startFinishAnimation(true, p1.ground ? 'Nocaute Técnico (Ground & Pound)' : 'Nocaute (KO)');
                     return true;
                 }
                 if (p1.hp <= 0) {
-                    endFight(false, p1.ground ? 'Nocaute Técnico (Ground & Pound)' : 'Nocaute (KO)');
+                    startFinishAnimation(false, p1.ground ? 'Nocaute Técnico (Ground & Pound)' : 'Nocaute (KO)');
                     return true;
                 }
                 if (fightState.clockSec <= 0) {
@@ -4782,16 +5069,264 @@
                         return false;
                     } else {
                         const playerWon = p1.hp >= p2.hp;
-                        endFight(playerWon, 'Decisão Unânime dos Juízes');
+                        startFinishAnimation(playerWon, 'Decisão Unânime dos Juízes');
                         return true;
                     }
                 }
                 return false;
             }
 
-            function endFight(playerWon, method) {
+            function classifyFinishMethod(method) {
+                const m = (method || '').toLowerCase();
+                if (m.includes('finaliza') || m.includes('mata-leão') || m.includes('chave') || m.includes('submission')) return 'submission';
+                if (m.includes('decisão') || m.includes('decisao') || m.includes('juízes') || m.includes('juizes')) return 'decision';
+                if (m.includes('ground') || m.includes('técnico') || m.includes('tecnico') || m.includes('tko')) return 'tko';
+                return 'ko';
+            }
+
+            function startFinishAnimation(playerWon, method) {
+                if (!fightState || fightState.finishAnim) return;
                 fightState.over = true;
+                fightState.awaitingDecision = false;
                 clearFightTimers();
+                // Mantém o loop de animação do canvas ativo
+                if (!fightAnimFrame) startOctagonLoop();
+                stopWalkoutMusic();
+                setDecisionButtonsEnabled(false, false);
+
+                const type = classifyFinishMethod(method);
+                const { p1, p2 } = fightState;
+                const winner = playerWon ? p1 : p2;
+                const loser = playerWon ? p2 : p1;
+
+                // Tipos de submission mais variados no nome
+                let displayMethod = method;
+                let subVariant = 'rear';
+                if (type === 'submission') {
+                    const subs = [
+                        { label: 'Finalização (Mata-Leão)', variant: 'rear' },
+                        { label: 'Finalização (Chave de Braço)', variant: 'armbar' },
+                        { label: 'Finalização (Triângulo)', variant: 'triangle' },
+                        { label: 'Finalização (Kimura)', variant: 'kimura' }
+                    ];
+                    if (method.includes('Mata-Leão') || method.includes('Mata-Leao')) {
+                        subVariant = 'rear';
+                        displayMethod = 'Finalização (Mata-Leão)';
+                    } else {
+                        const pick = subs[Math.floor(Math.random() * subs.length)];
+                        subVariant = pick.variant;
+                        displayMethod = pick.label;
+                    }
+                }
+
+                fightState.finishAnim = {
+                    type,
+                    subVariant,
+                    playerWon,
+                    method: displayMethod,
+                    frame: 0,
+                    maxFrames: type === 'submission' ? 110 : (type === 'decision' ? 55 : 85),
+                    phase: 0,
+                    done: false
+                };
+
+                // Poses iniciais da sequência
+                if (type === 'submission') {
+                    p1.ground = true;
+                    p2.ground = true;
+                    winner.x = 0.48;
+                    loser.x = 0.52;
+                    winner.animPose = 'sub_lock';
+                    winner.animTimer = 999;
+                    loser.animPose = 'sub_tap';
+                    loser.animTimer = 999;
+                    fightState.shake = 8;
+                    spawnImpactSparks(0.5, '#a855f7', 0.62, 18);
+                    spawnFloatingText(0.5, 'ENCAIXOU!', '#c084fc');
+                    playSfx('takedown');
+                    addFightLog(`🥋 ${winner.name} encaixa a finalização em ${loser.name}!`, playerWon ? 'text-purple-300 font-bold' : 'text-rose-300 font-bold');
+                } else if (type === 'ko' || type === 'tko') {
+                    if (type === 'tko' || p1.ground || p2.ground) {
+                        p1.ground = true;
+                        p2.ground = true;
+                        winner.animPose = 'strike';
+                        winner.animTimer = 40;
+                        loser.animPose = 'down';
+                        loser.animTimer = 999;
+                        winner.x = playerWon ? 0.46 : 0.54;
+                        loser.x = playerWon ? 0.54 : 0.46;
+                    } else {
+                        winner.animPose = 'strike';
+                        winner.animTimer = 30;
+                        loser.animPose = 'hurt';
+                        loser.animTimer = 20;
+                        winner.x = playerWon ? 0.52 : 0.48;
+                        loser.x = playerWon ? 0.58 : 0.42;
+                    }
+                    fightState.shake = 22;
+                    fightState.flashAlpha = 0.45;
+                    spawnImpactSparks(loser.x, '#facc15', 0.45, 28);
+                    spawnFloatingText(loser.x, type === 'tko' ? 'TKO!' : 'KO!', '#facc15');
+                    playSfx('hit');
+                    addFightLog(
+                        type === 'tko'
+                            ? `🔨 TKO! O árbitro interrompe — ${winner.name} vence!`
+                            : `💥 NOCAUTE! ${winner.name} derruba ${loser.name}!`,
+                        playerWon ? 'text-amber-300 font-bold' : 'text-rose-300 font-bold'
+                    );
+                } else {
+                    // Decisão
+                    p1.ground = false;
+                    p2.ground = false;
+                    p1.x = 0.38;
+                    p2.x = 0.62;
+                    winner.animPose = 'celebrate';
+                    winner.animTimer = 999;
+                    loser.animPose = 'idle';
+                    loser.animTimer = 0;
+                    playSfx('bell');
+                    addFightLog(`📋 Os juízes decidem... ${winner.name} vence por decisão!`, 'text-amber-300 font-bold');
+                }
+
+                // Banner
+                const banner = document.getElementById('finish-banner');
+                const methodEl = document.getElementById('finish-banner-method');
+                const titleEl = document.getElementById('finish-banner-title');
+                const subEl = document.getElementById('finish-banner-sub');
+                if (banner) banner.classList.remove('hidden');
+                if (methodEl) {
+                    methodEl.textContent = type === 'submission' ? '🥋 FINALIZAÇÃO' : (type === 'decision' ? '📋 DECISÃO' : (type === 'tko' ? '🔨 TKO' : '💥 NOCAUTE'));
+                    methodEl.className = type === 'submission'
+                        ? 'font-pixel text-[11px] sm:text-sm tracking-wider text-purple-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]'
+                        : (type === 'decision'
+                            ? 'font-pixel text-[11px] sm:text-sm tracking-wider text-sky-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]'
+                            : 'font-pixel text-[11px] sm:text-sm tracking-wider text-amber-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]');
+                }
+                if (titleEl) {
+                    if (type === 'submission') {
+                        const titles = { rear: 'MATA-LEÃO!', armbar: 'CHAVE DE BRAÇO!', triangle: 'TRIÂNGULO!', kimura: 'KIMURA!' };
+                        titleEl.textContent = titles[subVariant] || 'FINALIZAÇÃO!';
+                    } else if (type === 'tko') {
+                        titleEl.textContent = 'NOCAUTE TÉCNICO!';
+                    } else if (type === 'ko') {
+                        titleEl.textContent = 'K.O.!';
+                    } else {
+                        titleEl.textContent = 'DECISÃO!';
+                    }
+                }
+                if (subEl) {
+                    subEl.textContent = `${winner.name} vence${playerWon ? '!' : '...'}`;
+                }
+
+                const pill = document.getElementById('sim-status-pill');
+                if (pill) {
+                    pill.textContent = type === 'submission' ? '🥋 FINALIZAÇÃO ENCAIXADA!' : (type === 'decision' ? '📋 CARTÕES DOS JUÍZES' : '💥 FIM DE LUTA!');
+                    pill.className = 'absolute bottom-3 left-1/2 -translate-x-1/2 bg-amber-500 text-slate-950 border border-amber-200 rounded-full px-4 py-1 text-[11px] font-black shadow-lg whitespace-nowrap';
+                }
+
+                updateFightHUD();
+            }
+
+            function tickFinishAnimation() {
+                if (!fightState || !fightState.finishAnim || fightState.finishAnim.done) return;
+                const fa = fightState.finishAnim;
+                const { p1, p2 } = fightState;
+                const winner = fa.playerWon ? p1 : p2;
+                const loser = fa.playerWon ? p2 : p1;
+                fa.frame += 1;
+
+                if (fa.type === 'submission') {
+                    // Fase 1: aperto (0-35)
+                    if (fa.frame < 35) {
+                        if (fa.frame % 8 === 0) {
+                            spawnImpactSparks(0.5, '#a855f7', 0.64, 6);
+                            fightState.shake = 5;
+                        }
+                        if (fa.frame === 18) {
+                            spawnFloatingText(0.5, 'APERTA!', '#c084fc');
+                            addFightLog(`🔒 ${winner.name} aperta a finalização...`, 'text-purple-300');
+                        }
+                    }
+                    // Fase 2: batidas (36-70)
+                    else if (fa.frame < 70) {
+                        loser.animPose = 'sub_tap';
+                        if (fa.frame === 40) {
+                            spawnFloatingText(loser.x, 'TAP TAP!', '#f472b6');
+                            addFightLog(`👏 ${loser.name} bate três vezes no tatame!`, 'text-rose-300 font-bold');
+                            playSfx('guard');
+                        }
+                        if (fa.frame % 10 === 0) {
+                            spawnImpactSparks(loser.x, '#f472b6', 0.7, 4);
+                        }
+                    }
+                    // Fase 3: árbitro / celebração (70+)
+                    else {
+                        winner.animPose = 'celebrate';
+                        loser.animPose = 'down';
+                        if (fa.frame === 72) {
+                            spawnFloatingText(0.5, 'É DISSO!', '#facc15');
+                            playSfx('win');
+                            addFightLog(`✅ Árbitro encerra a luta — ${fa.method}!`, 'text-amber-300 font-bold');
+                        }
+                        if (fa.frame % 12 === 0) {
+                            spawnImpactSparks(winner.x, '#facc15', 0.4, 5);
+                        }
+                    }
+                } else if (fa.type === 'ko' || fa.type === 'tko') {
+                    // Impacto inicial já rolou; queda
+                    if (fa.frame < 20) {
+                        if (fa.frame === 8) {
+                            loser.animPose = 'down';
+                            loser.animTimer = 999;
+                            loser.ground = true;
+                            if (fa.type === 'tko') winner.ground = true;
+                            fightState.shake = 14;
+                            spawnImpactSparks(loser.x, '#f87171', 0.7, 16);
+                        }
+                        if (fa.frame === 14) {
+                            spawnFloatingText(loser.x, fa.type === 'tko' ? 'PAROU!' : 'DORMIU!', '#facc15');
+                        }
+                    } else if (fa.frame < 50) {
+                        if (fa.frame === 28) {
+                            winner.animPose = 'celebrate';
+                            winner.animTimer = 999;
+                            if (!winner.ground) winner.jumpY = 18;
+                            playSfx('win');
+                            addFightLog(`🏆 ${winner.name} comemora a vitória!`, fa.playerWon ? 'text-amber-300 font-bold' : 'text-rose-300 font-bold');
+                        }
+                        if (fa.frame % 10 === 0) {
+                            spawnImpactSparks(winner.x, '#facc15', 0.42, 6);
+                        }
+                    } else {
+                        if (fa.frame === 55) {
+                            addFightLog(`🔔 ${fa.method} — fim de luta!`, 'text-amber-300 font-bold');
+                        }
+                    }
+                } else {
+                    // Decisão
+                    if (fa.frame === 12) {
+                        spawnFloatingText(0.5, fa.playerWon ? 'VOCÊ VENCE!' : 'DERROTA', fa.playerWon ? '#38bdf8' : '#f87171');
+                        playSfx(fa.playerWon ? 'win' : 'bell');
+                    }
+                    if (fa.frame > 20 && fa.frame % 14 === 0 && fa.playerWon) {
+                        spawnImpactSparks(winner.x, '#38bdf8', 0.4, 4);
+                    }
+                }
+
+                if (fa.frame >= fa.maxFrames) {
+                    fa.done = true;
+                    document.getElementById('finish-banner')?.classList.add('hidden');
+                    finalizeFightResult(fa.playerWon, fa.method);
+                }
+            }
+
+            function endFight(playerWon, method) {
+                // Compatibilidade: caminhos antigos redirecionam para a animação
+                startFinishAnimation(playerWon, method);
+            }
+
+            function finalizeFightResult(playerWon, method) {
+                if (!fightState || !career) return;
                 stopWalkoutMusic();
                 setDecisionButtonsEnabled(false, false);
 
@@ -4931,141 +5466,391 @@
             }
 
             // 5. RENDERIZAÇÃO DO OCTÓGONO EM PIXEL ART
+            function shadeColor(hex, amount) {
+                try {
+                    const c = (hex || '#888888').replace('#', '');
+                    const r = Math.max(0, Math.min(255, parseInt(c.slice(0, 2), 16) + amount));
+                    const g = Math.max(0, Math.min(255, parseInt(c.slice(2, 4), 16) + amount));
+                    const b = Math.max(0, Math.min(255, parseInt(c.slice(4, 6), 16) + amount));
+                    return `rgb(${r},${g},${b})`;
+                } catch (e) {
+                    return hex || '#888888';
+                }
+            }
+
             function drawCornerCrew(ctx, x, y, count, color, facing, frameTime, walking) {
                 for (let i = 1; i <= count; i++) {
-                    const cx = x - facing * (28 + i * 24);
-                    const bob = walking ? Math.sin(frameTime * 0.25 + i) * 3 : Math.sin(frameTime * 0.08 + i) * 1.2;
+                    const cx = x - facing * (30 + i * 26);
+                    const bob = walking ? Math.sin(frameTime * 0.25 + i) * 3.5 : Math.sin(frameTime * 0.08 + i) * 1.4;
                     ctx.save();
                     ctx.translate(cx, y + bob);
-                    ctx.fillStyle = color;
-                    ctx.fillRect(-7, -30, 14, 18);
+                    // sombra
+                    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 4, 12, 4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    // corpo
                     ctx.fillStyle = '#0f172a';
-                    ctx.fillRect(-6, -12, 5, 12);
-                    ctx.fillRect(1, -12, 5, 12);
+                    ctx.fillRect(-9, -34, 18, 22);
+                    ctx.fillStyle = color;
+                    ctx.fillRect(-7, -32, 14, 18);
+                    // pernas
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-7, -14, 6, 14);
+                    ctx.fillRect(1, -14, 6, 14);
+                    // cabeça
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-7, -46, 14, 13);
                     ctx.fillStyle = '#e0ac69';
-                    ctx.fillRect(-5, -40, 10, 10);
+                    ctx.fillRect(-5, -44, 10, 10);
+                    // cap
+                    ctx.fillStyle = color;
+                    ctx.fillRect(-6, -48, 12, 5);
                     ctx.restore();
                 }
             }
 
             function drawOctagonFighter(ctx, f, x, y, facing, cornerColor, isGround, frameTime, walkoutActive) {
                 const skin = f.data.skin || '#e0ac69';
+                const skinDark = shadeColor(skin, -32);
                 const shorts = f.data.shorts || '#dc2626';
+                const shortsDark = shadeColor(shorts, -40);
                 const glove = f.data.gloveColor || cornerColor;
+                const gloveLight = shadeColor(glove, 40);
                 const hair = f.data.hair || 'short';
                 const hairColor = f.data.hairColor || '#111827';
                 const pose = f.animPose || 'idle';
                 const outfit = WALKOUT_OUTFITS.find(o => o.id === f.data.walkoutOutfit) || WALKOUT_OUTFITS[0];
+                const bodyColor = walkoutActive ? outfit.color : skin;
+                const bodyDark = walkoutActive ? shadeColor(outfit.color, -35) : skinDark;
 
                 let bounce = 0;
-                if (walkoutActive) {
-                    if (f.data.walkoutAnim === 'salto') bounce = Math.abs(Math.sin(frameTime * 0.25)) * -10;
-                    else if (f.data.walkoutAnim === 'shadowbox') bounce = Math.sin(frameTime * 0.22) * 3;
-                    else if (f.data.walkoutAnim === 'frio') bounce = Math.sin(frameTime * 0.08) * 1.2;
-                    else bounce = Math.sin(frameTime * 0.16) * 2.5;
+                if (pose === 'down') {
+                    bounce = 0;
+                } else if (pose === 'celebrate') {
+                    bounce = Math.abs(Math.sin(frameTime * 0.28)) * -8;
+                } else if (pose === 'sub_lock') {
+                    bounce = Math.sin(frameTime * 0.2) * 1.5;
+                } else if (pose === 'sub_tap') {
+                    bounce = Math.sin(frameTime * 0.45) * 2.2;
+                } else if (walkoutActive) {
+                    if (f.data.walkoutAnim === 'salto') bounce = Math.abs(Math.sin(frameTime * 0.25)) * -12;
+                    else if (f.data.walkoutAnim === 'shadowbox') bounce = Math.sin(frameTime * 0.22) * 3.5;
+                    else if (f.data.walkoutAnim === 'frio') bounce = Math.sin(frameTime * 0.08) * 1.3;
+                    else bounce = Math.sin(frameTime * 0.16) * 2.8;
                 } else {
                     const moveSpeed = f.data.movementStyle === 'pressao_constante' ? 0.18 : (f.data.movementStyle === 'contra_golpe' ? 0.10 : 0.14);
-                    bounce = Math.sin(frameTime * moveSpeed + (facing === 1 ? 0 : 1.7)) * 3.5;
+                    bounce = Math.sin(frameTime * moveSpeed + (facing === 1 ? 0 : 1.7)) * 3.8;
                 }
 
                 const jumpOffset = -(f.jumpY || 0);
-                const lean = pose === 'strike' ? facing * 9 : (pose === 'hurt' ? -facing * 12 : (pose === 'takedown' ? facing * 14 : (pose === 'knee' ? facing * 7 : 0)));
+                let lean = 0;
+                if (pose === 'strike') lean = facing * 10;
+                else if (pose === 'hurt') lean = -facing * 13;
+                else if (pose === 'takedown' || pose === 'sub_lock') lean = facing * 12;
+                else if (pose === 'knee') lean = facing * 8;
+                else if (pose === 'kick') lean = facing * 6;
+                else if (pose === 'celebrate') lean = facing * Math.sin(frameTime * 0.2) * 4;
+                else if (pose === 'down') lean = -facing * 8;
+                else if (pose === 'sub_tap') lean = -facing * 6;
                 const isSouthpaw = f.data.stance === 'southpaw';
+                const forceGround = isGround || pose === 'down' || pose === 'sub_lock' || pose === 'sub_tap';
 
                 ctx.save();
                 ctx.translate(x, y + bounce + jumpOffset);
 
-                ctx.fillStyle = 'rgba(0,0,0,0.45)';
+                // Sombra no chão
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
                 ctx.beginPath();
-                ctx.ellipse(0, 6 - jumpOffset * 0.2, isGround ? 36 : 24, 7, 0, 0, Math.PI * 2);
+                ctx.ellipse(0, 8 - jumpOffset * 0.25, forceGround ? 42 : 28, 8, 0, 0, Math.PI * 2);
                 ctx.fill();
 
-                if (isGround) {
-                    ctx.translate(0, 12);
-                    ctx.rotate(facing === 1 ? 0.2 : -0.2);
+                if (forceGround) {
+                    ctx.translate(0, pose === 'down' ? 22 : 14);
+                    if (pose === 'down') {
+                        ctx.rotate(facing === 1 ? 1.15 : -1.15);
+                    } else if (pose === 'sub_tap') {
+                        ctx.rotate(facing === 1 ? 0.55 : -0.55);
+                    } else if (pose === 'sub_lock') {
+                        ctx.rotate(facing === 1 ? 0.35 : -0.35);
+                    } else {
+                        ctx.rotate(facing === 1 ? 0.22 : -0.22);
+                    }
                 }
 
                 ctx.save();
                 ctx.scale(facing * (isSouthpaw ? -1 : 1), 1);
-                ctx.translate(lean * 0.35, 0);
+                ctx.translate(lean * 0.4, 0);
 
-                // Pernas
-                const legSpread = pose === 'kick' || pose === 'knee' ? 12 : 6;
+                // === PERNAS ===
+                const legSpread = pose === 'kick' || pose === 'knee' ? 14 : (pose === 'celebrate' ? 10 : 7);
+                const frontLegY = pose === 'knee' ? -34 : -28;
+                const frontLegH = pose === 'kick' ? 16 : 26;
+                // contorno
                 ctx.fillStyle = '#0f172a';
-                ctx.fillRect(-13 - legSpread * 0.3, -24, 11, 24);
-                ctx.fillRect(3 + legSpread * 0.2, pose === 'knee' ? -30 : -24, 11, pose === 'kick' ? 14 : 24);
+                ctx.fillRect(-15 - legSpread * 0.3, -28, 13, 28);
+                ctx.fillRect(3 + legSpread * 0.25, frontLegY, 13, frontLegH);
+                // pele
                 ctx.fillStyle = skin;
-                ctx.fillRect(-11 - legSpread * 0.3, -22, 7, 19);
-                ctx.fillRect(5 + legSpread * 0.2, pose === 'knee' ? -28 : -22, 7, 18);
+                ctx.fillRect(-13 - legSpread * 0.3, -26, 9, 22);
+                ctx.fillRect(5 + legSpread * 0.25, frontLegY + 2, 9, frontLegH - 6);
+                // sombra perna
+                ctx.fillStyle = skinDark;
+                ctx.globalAlpha = 0.45;
+                ctx.fillRect(-13 - legSpread * 0.3, -26, 3, 22);
+                ctx.fillRect(5 + legSpread * 0.25, frontLegY + 2, 3, frontLegH - 6);
+                ctx.globalAlpha = 1;
+                // tênis
+                ctx.fillStyle = '#f1f5f9';
+                ctx.fillRect(-16 - legSpread * 0.3, -2, 15, 6);
+                ctx.fillRect(2 + legSpread * 0.25, frontLegY + frontLegH - 4, 15, 6);
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(-16 - legSpread * 0.3, 2, 15, 2);
+                ctx.fillRect(2 + legSpread * 0.25, frontLegY + frontLegH, 15, 2);
 
-                // Short
+                // === SHORTS ===
                 ctx.fillStyle = '#0f172a';
-                ctx.fillRect(-16, -38, 32, 16);
+                ctx.fillRect(-19, -46, 38, 20);
                 ctx.fillStyle = shorts;
-                ctx.fillRect(-14, -36, 28, 12);
+                ctx.fillRect(-17, -44, 34, 16);
+                ctx.fillStyle = shortsDark;
+                ctx.globalAlpha = 0.5;
+                ctx.fillRect(-17, -44, 8, 16);
+                ctx.globalAlpha = 1;
+                // faixa lateral estilo UFC
+                ctx.fillStyle = 'rgba(255,255,255,0.35)';
+                ctx.fillRect(-17, -44, 3, 16);
+                ctx.fillRect(14, -44, 3, 16);
+                // faixa branca inferior
                 ctx.fillStyle = '#f8fafc';
-                ctx.fillRect(-14, -27, 28, 3);
+                ctx.fillRect(-17, -32, 34, 3);
+                // costura central
+                ctx.fillStyle = 'rgba(0,0,0,0.28)';
+                ctx.fillRect(-1, -44, 2, 16);
+                // logo mini no short
+                ctx.fillStyle = 'rgba(255,255,255,0.22)';
+                ctx.fillRect(-4, -41, 8, 4);
 
-                // Tronco / Roupa de entrada
+                // === TRONCO ===
                 ctx.fillStyle = '#0f172a';
-                ctx.fillRect(-17, -64, 34, 28);
-                ctx.fillStyle = walkoutActive ? outfit.color : skin;
-                ctx.fillRect(-15, -62, 30, 24);
-
-                // Posição de guarda & Braço de golpe
-                const guardOffset = f.data.guardStyle === 'alta' ? -66 : (f.data.guardStyle === 'baixa' ? -50 : -58);
-                const armExtend = pose === 'strike' ? 28 : (pose === 'taunt' ? 16 : 6);
-                const armLift = pose === 'taunt' ? -80 : (pose === 'guard' ? -68 : guardOffset);
-
-                ctx.fillStyle = '#0f172a';
-                ctx.fillRect(10, armLift, armExtend + 10, 11);
-                ctx.fillStyle = walkoutActive ? outfit.color : skin;
-                ctx.fillRect(12, armLift + 2, armExtend, 7);
-                ctx.fillStyle = glove;
-                ctx.fillRect(10 + armExtend, armLift - 2, 12, 14);
-
-                // Cabeça
-                ctx.fillStyle = '#0f172a';
-                ctx.fillRect(-14, -92, 28, 28);
-                ctx.fillStyle = skin;
-                ctx.fillRect(-12, -90, 24, 24);
-
-                if (hair === 'short') {
-                    ctx.fillStyle = hairColor;
-                    ctx.fillRect(-12, -92, 24, 7);
-                } else if (hair === 'mullet') {
-                    ctx.fillStyle = hairColor;
-                    ctx.fillRect(-12, -92, 24, 7);
-                    ctx.fillRect(-16, -86, 6, 16);
-                } else if (hair === 'fade') {
-                    ctx.fillStyle = hairColor;
-                    ctx.fillRect(-11, -95, 22, 8);
-                } else if (hair === 'mohawk') {
-                    ctx.fillStyle = hairColor;
-                    ctx.fillRect(-4, -97, 8, 12);
-                } else if (hair === 'afro') {
-                    ctx.fillStyle = hairColor;
-                    ctx.fillRect(-16, -96, 32, 12);
-                } else if (hair === 'braids') {
-                    ctx.fillStyle = hairColor;
-                    ctx.fillRect(-12, -92, 24, 8);
-                } else if (hair === 'samurai') {
-                    ctx.fillStyle = hairColor;
-                    ctx.fillRect(-4, -99, 8, 8);
-                    ctx.fillRect(-12, -92, 24, 6);
+                ctx.fillRect(-20, -74, 40, 32);
+                ctx.fillStyle = bodyColor;
+                ctx.fillRect(-18, -72, 36, 28);
+                // sombra lateral (volume muscular)
+                ctx.fillStyle = bodyDark;
+                ctx.globalAlpha = 0.42;
+                ctx.fillRect(-18, -72, 8, 28);
+                ctx.globalAlpha = 0.18;
+                ctx.fillRect(-1, -68, 12, 18);
+                ctx.globalAlpha = 1;
+                // peitoral + abdômen (só sem roupa de entrada)
+                if (!walkoutActive) {
+                    ctx.fillStyle = skinDark;
+                    ctx.globalAlpha = 0.28;
+                    // peitoral
+                    ctx.fillRect(-15, -70, 13, 9);
+                    ctx.fillRect(2, -70, 13, 9);
+                    // linha central abs
+                    ctx.globalAlpha = 0.2;
+                    ctx.fillRect(-1, -60, 2, 14);
+                    // faixas abs
+                    ctx.fillRect(-10, -58, 8, 2);
+                    ctx.fillRect(2, -58, 8, 2);
+                    ctx.fillRect(-10, -53, 8, 2);
+                    ctx.fillRect(2, -53, 8, 2);
+                    ctx.globalAlpha = 1;
+                    // deltoides
+                    ctx.fillStyle = skinDark;
+                    ctx.globalAlpha = 0.25;
+                    ctx.fillRect(-18, -72, 5, 10);
+                    ctx.fillRect(13, -72, 5, 10);
+                    ctx.globalAlpha = 1;
+                } else {
+                    // detalhe da roupa de entrada
+                    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+                    ctx.fillRect(-18, -72, 36, 3);
+                    ctx.fillStyle = bodyDark;
+                    ctx.globalAlpha = 0.35;
+                    ctx.fillRect(-6, -60, 12, 14);
+                    ctx.globalAlpha = 1;
                 }
 
-                // Olho
-                ctx.fillStyle = '#0f172a';
-                ctx.fillRect(3, -82, 6, 5);
-                ctx.fillStyle = '#f8fafc';
-                ctx.fillRect(5, -81, 2, 2);
+                // === BRAÇOS ===
+                const guardOffset = f.data.guardStyle === 'alta' ? -74 : (f.data.guardStyle === 'baixa' ? -54 : -64);
+                let armExtend = 8;
+                let armLift = guardOffset;
+                let rearArmLift = guardOffset + 4;
+                if (pose === 'strike') { armExtend = 32; armLift = guardOffset; rearArmLift = -58; }
+                else if (pose === 'taunt') { armExtend = 18; armLift = -88; }
+                else if (pose === 'knee') { armExtend = 14; armLift = guardOffset; }
+                else if (pose === 'guard') { armLift = -76; rearArmLift = -70; }
+                else if (pose === 'celebrate') { armExtend = 10; armLift = -92; rearArmLift = -90; }
+                else if (pose === 'sub_lock') { armExtend = 22; armLift = -58; rearArmLift = -62; }
+                else if (pose === 'sub_tap') { armExtend = 6; armLift = -48; rearArmLift = -52; }
+                else if (pose === 'down') { armExtend = 4; armLift = -40; rearArmLift = -42; }
 
-                // Barra de provocação visual
+                // Braço traseiro (guarda)
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(-22, rearArmLift, 14, 12);
+                ctx.fillStyle = bodyColor;
+                ctx.fillRect(-20, rearArmLift + 2, 10, 8);
+                // luva traseira (formato UFC)
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(-28, rearArmLift - 2, 16, 16);
+                ctx.fillStyle = glove;
+                ctx.fillRect(-26, rearArmLift - 1, 13, 14);
+                ctx.fillStyle = gloveLight;
+                ctx.globalAlpha = 0.4;
+                ctx.fillRect(-24, rearArmLift + 1, 9, 4);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.fillRect(-26, rearArmLift + 8, 13, 2);
+
+                // Braço da frente (golpe)
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(10, armLift, armExtend + 12, 13);
+                ctx.fillStyle = bodyColor;
+                ctx.fillRect(12, armLift + 2, armExtend + 2, 9);
+                // luva frontal
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(9 + armExtend, armLift - 4, 17, 18);
+                ctx.fillStyle = glove;
+                ctx.fillRect(11 + armExtend, armLift - 3, 14, 16);
+                ctx.fillStyle = gloveLight;
+                ctx.globalAlpha = 0.45;
+                ctx.fillRect(13 + armExtend, armLift - 1, 10, 5);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = 'rgba(0,0,0,0.28)';
+                ctx.fillRect(11 + armExtend, armLift + 8, 14, 2);
+                // logo sutil na luva
+                ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                ctx.fillRect(15 + armExtend, armLift + 3, 5, 3);
+
+                // === CABEÇA ===
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(-17, -104, 34, 34);
+                ctx.fillStyle = skin;
+                ctx.fillRect(-15, -102, 30, 30);
+                // orelhas
+                ctx.fillStyle = skinDark;
+                ctx.fillRect(-18, -92, 4, 8);
+                ctx.fillRect(14, -92, 4, 8);
+                // sombra lateral do rosto
+                ctx.fillStyle = skinDark;
+                ctx.globalAlpha = 0.35;
+                ctx.fillRect(-15, -102, 6, 30);
+                ctx.globalAlpha = 1;
+                // queixo / maxilar
+                ctx.globalAlpha = 0.2;
+                ctx.fillRect(-8, -78, 16, 5);
+                ctx.globalAlpha = 1;
+
+                // Cabelo
+                ctx.fillStyle = hairColor;
+                if (hair === 'short') {
+                    ctx.fillRect(-14, -102, 28, 9);
+                    ctx.globalAlpha = 0.6;
+                    ctx.fillRect(-12, -100, 24, 4);
+                    ctx.globalAlpha = 1;
+                } else if (hair === 'mullet') {
+                    ctx.fillRect(-14, -102, 28, 9);
+                    ctx.fillRect(-18, -94, 7, 18);
+                    ctx.fillRect(11, -94, 7, 18);
+                } else if (hair === 'fade') {
+                    ctx.fillRect(-13, -105, 26, 10);
+                    ctx.globalAlpha = 0.65;
+                    ctx.fillRect(-14, -97, 28, 5);
+                    ctx.globalAlpha = 1;
+                } else if (hair === 'mohawk') {
+                    ctx.fillRect(-5, -108, 10, 14);
+                    ctx.globalAlpha = 0.55;
+                    ctx.fillRect(-12, -98, 24, 5);
+                    ctx.globalAlpha = 1;
+                } else if (hair === 'afro') {
+                    ctx.fillRect(-18, -106, 36, 14);
+                    ctx.globalAlpha = 0.75;
+                    ctx.fillRect(-16, -104, 32, 10);
+                    ctx.globalAlpha = 1;
+                } else if (hair === 'braids') {
+                    ctx.fillRect(-14, -102, 28, 10);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.globalAlpha = 0.45;
+                    for (let bx = -10; bx <= 10; bx += 6) ctx.fillRect(bx, -102, 3, 12);
+                    ctx.globalAlpha = 1;
+                    ctx.fillStyle = hairColor;
+                } else if (hair === 'samurai') {
+                    ctx.fillRect(-5, -110, 10, 10);
+                    ctx.fillRect(-14, -102, 28, 8);
+                }
+                // bald = sem cabelo
+
+                // Sobrancelhas
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(-8, -92, 8, 3);
+                ctx.fillRect(2, -92, 8, 3);
+
+                // Olhos
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(-7, -88, 7, 6);
+                ctx.fillRect(3, -88, 7, 6);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-5, -87, 3, 3);
+                ctx.fillRect(5, -87, 3, 3);
+                ctx.fillStyle = '#1e3a5f';
+                ctx.fillRect(-4, -86, 2, 2);
+                ctx.fillRect(6, -86, 2, 2);
+
+                // Nariz
+                ctx.fillStyle = skinDark;
+                ctx.globalAlpha = 0.5;
+                ctx.fillRect(-2, -82, 5, 4);
+                ctx.globalAlpha = 1;
+
+                // Boca
+                ctx.fillStyle = '#1f2937';
+                if (pose === 'hurt' || pose === 'down') {
+                    ctx.fillRect(-6, -76, 12, 5);
+                } else if (pose === 'taunt' || pose === 'celebrate') {
+                    ctx.fillRect(-5, -76, 10, 3);
+                    ctx.fillRect(-4, -74, 8, 2);
+                } else if (pose === 'sub_tap') {
+                    // boca aberta / sofrendo
+                    ctx.fillRect(-5, -77, 10, 5);
+                    ctx.fillStyle = '#7f1d1d';
+                    ctx.fillRect(-3, -76, 6, 3);
+                    ctx.fillStyle = '#1f2937';
+                } else if (pose === 'sub_lock') {
+                    ctx.fillRect(-4, -76, 8, 3);
+                } else {
+                    ctx.fillRect(-5, -76, 10, 3);
+                }
+
+                // Feedback visual de dano / finalização
                 if (pose === 'hurt') {
                     ctx.strokeStyle = '#ef4444';
                     ctx.lineWidth = 3;
-                    ctx.strokeRect(-16, -94, 32, 32);
+                    ctx.strokeRect(-18, -104, 36, 36);
+                    ctx.fillStyle = 'rgba(239,68,68,0.25)';
+                    ctx.fillRect(-14, -100, 28, 28);
+                } else if (pose === 'down') {
+                    ctx.fillStyle = 'rgba(239,68,68,0.2)';
+                    ctx.fillRect(-14, -100, 28, 28);
+                    // X nos olhos
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-6, -88); ctx.lineTo(-2, -84);
+                    ctx.moveTo(-2, -88); ctx.lineTo(-6, -84);
+                    ctx.moveTo(4, -88); ctx.lineTo(8, -84);
+                    ctx.moveTo(8, -88); ctx.lineTo(4, -84);
+                    ctx.stroke();
+                } else if (pose === 'sub_tap') {
+                    ctx.fillStyle = 'rgba(168,85,247,0.22)';
+                    ctx.fillRect(-14, -100, 28, 28);
+                } else if (pose === 'celebrate') {
+                    // brilho de vitória
+                    ctx.fillStyle = 'rgba(250,204,21,0.12)';
+                    ctx.fillRect(-16, -104, 32, 34);
                 }
 
                 ctx.restore();
@@ -5077,16 +5862,28 @@
                 if (!canvas) return;
                 const ctx = canvas.getContext('2d');
                 let frameTime = 0;
+                let lastCssW = 0;
+                let lastCssH = 0;
 
                 const drawFrame = () => {
                     if (!fightState) return;
                     const rect = canvas.getBoundingClientRect();
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
                     if (rect.width > 0 && rect.height > 0) {
-                        canvas.width = Math.round(rect.width);
-                        canvas.height = Math.round(rect.height);
+                        const cssW = Math.round(rect.width);
+                        const cssH = Math.round(rect.height);
+                        if (cssW !== lastCssW || cssH !== lastCssH) {
+                            lastCssW = cssW;
+                            lastCssH = cssH;
+                            canvas.width = Math.round(cssW * dpr);
+                            canvas.height = Math.round(cssH * dpr);
+                            canvas.style.width = cssW + 'px';
+                            canvas.style.height = cssH + 'px';
+                            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                        }
                     }
-                    const w = canvas.width;
-                    const h = canvas.height;
+                    const w = lastCssW || canvas.width;
+                    const h = lastCssH || canvas.height;
                     frameTime += 1;
 
                     // Atualiza física suave
@@ -5105,11 +5902,20 @@
                     if (p2.jumpY > 0) p2.jumpY = Math.max(0, p2.jumpY - 1.6);
                     if (p1.animTimer > 0) {
                         p1.animTimer -= 1;
-                        if (p1.animTimer <= 0) p1.animPose = 'idle';
+                        if (p1.animTimer <= 0 && !(fightState.finishAnim && !fightState.finishAnim.done)) {
+                            p1.animPose = 'idle';
+                        }
                     }
                     if (p2.animTimer > 0) {
                         p2.animTimer -= 1;
-                        if (p2.animTimer <= 0) p2.animPose = 'idle';
+                        if (p2.animTimer <= 0 && !(fightState.finishAnim && !fightState.finishAnim.done)) {
+                            p2.animPose = 'idle';
+                        }
+                    }
+
+                    // Sequência de finalização (KO / Submission / Decisão)
+                    if (fightState.finishAnim && !fightState.finishAnim.done) {
+                        tickFinishAnimation();
                     }
 
                     // Fundo Arena
@@ -5123,56 +5929,78 @@
                     }
 
                     const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-                    bgGrad.addColorStop(0, '#050811');
-                    bgGrad.addColorStop(0.45, '#0f172a');
-                    bgGrad.addColorStop(1, '#070a12');
+                    bgGrad.addColorStop(0, '#03050c');
+                    bgGrad.addColorStop(0.35, '#0a1220');
+                    bgGrad.addColorStop(0.7, '#0d1526');
+                    bgGrad.addColorStop(1, '#060a12');
                     ctx.fillStyle = bgGrad;
                     ctx.fillRect(0, 0, w, h);
 
-                    // Holofotes superiores da arena
-                    for (let i = 0; i < 3; i++) {
-                        const sx = w * (0.2 + i * 0.3);
-                        const beam = ctx.createLinearGradient(sx, 0, sx, h * 0.65);
-                        beam.addColorStop(0, 'rgba(255,255,255,0.10)');
+                    // Holofotes superiores da arena (mais intensos)
+                    for (let i = 0; i < 5; i++) {
+                        const sx = w * (0.1 + i * 0.2);
+                        const beam = ctx.createLinearGradient(sx, 0, sx, h * 0.72);
+                        beam.addColorStop(0, 'rgba(255,255,255,0.14)');
+                        beam.addColorStop(0.4, 'rgba(200,220,255,0.04)');
                         beam.addColorStop(1, 'rgba(255,255,255,0)');
                         ctx.fillStyle = beam;
                         ctx.beginPath();
-                        ctx.moveTo(sx - 12, 0);
-                        ctx.lineTo(sx + 12, 0);
-                        ctx.lineTo(sx + 85, h * 0.68);
-                        ctx.lineTo(sx - 85, h * 0.68);
+                        ctx.moveTo(sx - 10, 0);
+                        ctx.lineTo(sx + 10, 0);
+                        ctx.lineTo(sx + 95, h * 0.72);
+                        ctx.lineTo(sx - 95, h * 0.72);
                         ctx.closePath();
                         ctx.fill();
                     }
 
-                    // Torcida animada nas arquibancadas
-                    for (let row = 0; row < 2; row++) {
-                        const ry = h * (0.24 + row * 0.08);
-                        for (let cx = 8; cx < w; cx += 14) {
-                            const sway = Math.sin(frameTime * 0.07 + cx * 0.13 + row) * 2;
-                            ctx.fillStyle = (cx + row) % 3 === 0 ? 'rgba(148,163,184,0.16)' : 'rgba(71,85,105,0.14)';
-                            ctx.fillRect(cx, ry + sway, 8, 10);
+                    // Luz ambiente radial no centro
+                    const ambient = ctx.createRadialGradient(w * 0.5, h * 0.55, 20, w * 0.5, h * 0.55, w * 0.55);
+                    ambient.addColorStop(0, 'rgba(255,255,255,0.06)');
+                    ambient.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = ambient;
+                    ctx.fillRect(0, 0, w, h);
+
+                    // Torcida animada nas arquibancadas (3 fileiras, mais densa)
+                    for (let row = 0; row < 3; row++) {
+                        const ry = h * (0.18 + row * 0.065);
+                        for (let cx = 4; cx < w; cx += 11) {
+                            const sway = Math.sin(frameTime * 0.08 + cx * 0.15 + row * 1.7) * 2.5;
+                            const colorPick = (cx + row * 3) % 5;
+                            if (colorPick === 0) ctx.fillStyle = 'rgba(239,68,68,0.18)';
+                            else if (colorPick === 1) ctx.fillStyle = 'rgba(56,189,248,0.16)';
+                            else if (colorPick === 2) ctx.fillStyle = 'rgba(250,204,21,0.14)';
+                            else ctx.fillStyle = 'rgba(148,163,184,0.15)';
+                            ctx.fillRect(cx, ry + sway, 7, 11);
+                            // cabeça
+                            ctx.fillStyle = 'rgba(226,232,240,0.12)';
+                            ctx.fillRect(cx + 1, ry + sway - 4, 5, 4);
                         }
                     }
 
                     // Iluminação personalizada durante a entrada
                     const activeLightObj = LIGHTING_COLORS.find(l => l.id === (fightState.walkoutStage === 'p2' ? p2.data.lightingColor : p1.data.lightingColor)) || LIGHTING_COLORS[0];
                     if (fightState.walkoutActive) {
+                        const lightGrad = ctx.createRadialGradient(w * 0.5, h * 0.3, 10, w * 0.5, h * 0.55, w * 0.55);
+                        lightGrad.addColorStop(0, activeLightObj.rgba);
+                        lightGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                        ctx.fillStyle = lightGrad;
+                        ctx.fillRect(0, 0, w, h);
                         ctx.fillStyle = activeLightObj.rgba;
                         ctx.beginPath();
                         ctx.moveTo(w * 0.5, 0);
-                        ctx.lineTo(w * 0.12, h * 0.85);
-                        ctx.lineTo(w * 0.88, h * 0.85);
+                        ctx.lineTo(w * 0.08, h * 0.88);
+                        ctx.lineTo(w * 0.92, h * 0.88);
                         ctx.closePath();
                         ctx.fill();
                     }
 
                     // Grade octogonal com malha cruzada e postes
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.62)';
                     ctx.fillRect(0, h * 0.24, w, h * 0.38);
-                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
-                    ctx.lineWidth = 1;
-                    for (let gx = -h; gx < w + h; gx += 22) {
+                    // Malha da grade (mais densa e visível)
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+                    ctx.lineWidth = 1.2;
+                    for (let gx = -h; gx < w + h; gx += 18) {
                         ctx.beginPath();
                         ctx.moveTo(gx, h * 0.24);
                         ctx.lineTo(gx + h * 0.38, h * 0.62);
@@ -5182,48 +6010,93 @@
                         ctx.lineTo(gx + h * 0.38, h * 0.24);
                         ctx.stroke();
                     }
+                    // Barras horizontais da grade
+                    ctx.strokeStyle = 'rgba(203, 213, 225, 0.18)';
+                    ctx.lineWidth = 1.5;
+                    for (let hy = 0; hy < 5; hy++) {
+                        const yy = h * (0.26 + hy * 0.07);
+                        ctx.beginPath();
+                        ctx.moveTo(0, yy);
+                        ctx.lineTo(w, yy);
+                        ctx.stroke();
+                    }
                     // Barras superior/inferior da grade
                     ctx.fillStyle = '#0f172a';
-                    ctx.fillRect(0, h * 0.23, w, 6);
-                    ctx.fillStyle = '#475569';
-                    ctx.fillRect(0, h * 0.23, w, 2);
+                    ctx.fillRect(0, h * 0.225, w, 8);
+                    ctx.fillStyle = '#64748b';
+                    ctx.fillRect(0, h * 0.225, w, 2.5);
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillRect(0, h * 0.228, w, 1);
 
-                    // Postes de canto (Azul / Preto / Vermelho)
-                    ctx.fillStyle = '#2563eb';
-                    ctx.fillRect(0, h * 0.22, 12, h * 0.42);
-                    ctx.fillStyle = '#dc2626';
-                    ctx.fillRect(w - 12, h * 0.22, 12, h * 0.42);
+                    // Postes de canto (Azul / Preto / Vermelho) com brilho
+                    // Poste azul
+                    ctx.fillStyle = '#1e3a8a';
+                    ctx.fillRect(0, h * 0.21, 14, h * 0.43);
+                    ctx.fillStyle = '#3b82f6';
+                    ctx.fillRect(2, h * 0.21, 6, h * 0.43);
+                    ctx.fillStyle = 'rgba(147,197,253,0.5)';
+                    ctx.fillRect(3, h * 0.21, 2, h * 0.43);
+                    // Poste vermelho
+                    ctx.fillStyle = '#7f1d1d';
+                    ctx.fillRect(w - 14, h * 0.21, 14, h * 0.43);
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fillRect(w - 10, h * 0.21, 6, h * 0.43);
+                    ctx.fillStyle = 'rgba(252,165,165,0.45)';
+                    ctx.fillRect(w - 9, h * 0.21, 2, h * 0.43);
+                    // Poste central
                     ctx.fillStyle = '#0f172a';
-                    ctx.fillRect(w * 0.5 - 5, h * 0.22, 10, h * 0.40);
+                    ctx.fillRect(w * 0.5 - 6, h * 0.21, 12, h * 0.41);
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(w * 0.5 - 3, h * 0.21, 6, h * 0.41);
 
                     // Tatame em perspectiva com borda iluminada
                     const matGrad = ctx.createLinearGradient(0, h * 0.62, 0, h);
-                    matGrad.addColorStop(0, '#2a3446');
-                    matGrad.addColorStop(0.5, '#1e293b');
-                    matGrad.addColorStop(1, '#111827');
+                    matGrad.addColorStop(0, '#334155');
+                    matGrad.addColorStop(0.15, '#1e293b');
+                    matGrad.addColorStop(0.55, '#1a2332');
+                    matGrad.addColorStop(1, '#0b1220');
                     ctx.fillStyle = matGrad;
                     ctx.fillRect(0, h * 0.62, w, h * 0.38);
 
+                    // Textura sutil do tatame (linhas)
+                    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+                    ctx.lineWidth = 1;
+                    for (let mx = 0; mx < w; mx += 40) {
+                        ctx.beginPath();
+                        ctx.moveTo(mx, h * 0.62);
+                        ctx.lineTo(mx + 20, h);
+                        ctx.stroke();
+                    }
+
                     // Faixa da borda do octógono
-                    ctx.fillStyle = '#64748b';
-                    ctx.fillRect(0, h * 0.62, w, 4);
-                    ctx.fillStyle = 'rgba(220, 38, 38, 0.45)';
-                    ctx.fillRect(0, h * 0.635, w, 2);
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillRect(0, h * 0.62, w, 5);
+                    ctx.fillStyle = 'rgba(220, 38, 38, 0.55)';
+                    ctx.fillRect(0, h * 0.635, w, 3);
+                    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+                    ctx.fillRect(0, h * 0.62, w, 1.5);
 
                     // Anéis e logo central no tatame
                     ctx.save();
-                    ctx.translate(w * 0.5, h * 0.78);
-                    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-                    ctx.lineWidth = 3;
+                    ctx.translate(w * 0.5, h * 0.79);
+                    // anel externo
+                    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+                    ctx.lineWidth = 4;
                     ctx.beginPath();
-                    ctx.ellipse(0, 0, w * 0.26, h * 0.12, 0, 0, Math.PI * 2);
+                    ctx.ellipse(0, 0, w * 0.28, h * 0.13, 0, 0, Math.PI * 2);
                     ctx.stroke();
-                    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+                    // anel interno
+                    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, w * 0.18, h * 0.08, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillStyle = 'rgba(255,255,255,0.035)';
                     ctx.fill();
-                    ctx.font = 'bold 24px "Press Start 2P", monospace';
+                    ctx.font = 'bold 26px "Press Start 2P", monospace';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
-                    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+                    ctx.fillStyle = 'rgba(255,255,255,0.14)';
                     ctx.fillText('UFC', 0, 0);
                     ctx.restore();
 
@@ -5238,11 +6111,12 @@
                         }
                     }
 
-                    // Efeito de fogos/lasers na entrada
+                    // Efeito de fogos/lasers na entrada (mais intenso)
                     if (fightState.walkoutActive) {
                         const fxId = fightState.walkoutStage === 'p2' ? p2.data.pyroFx : p1.data.pyroFx;
-                        if (fxId !== 'nenhum' && Math.random() < 0.35) {
-                            spawnImpactSparks(0.15 + Math.random() * 0.7, fxId === 'choque' ? '#38bdf8' : '#facc15', 0.25 + Math.random() * 0.25, 3);
+                        if (fxId !== 'nenhum' && Math.random() < 0.5) {
+                            const col = fxId === 'choque' ? '#38bdf8' : (fxId === 'confete' ? '#f472b6' : '#facc15');
+                            spawnImpactSparks(0.12 + Math.random() * 0.76, col, 0.22 + Math.random() * 0.28, 5);
                         }
                     }
 
