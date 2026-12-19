@@ -320,13 +320,29 @@
                     </div>
                 </button>
 
-                <button id="btn-cloud" type="button" onclick="cloudOpen()" class="arcade-btn rounded-2xl px-4 py-3 w-full max-w-2xl text-left flex items-center gap-3 bg-sky-950/40 border border-sky-500/40 hover:bg-sky-900/40">
-                    <div class="text-xl">☁️</div>
-                    <div class="min-w-0">
-                        <div id="cloud-chip" class="text-sm font-black text-sky-200">☁️ Entrar / Save em nuvem</div>
-                        <div class="text-[11px] text-slate-400">Entre na sua conta para jogar sua carreira em qualquer aparelho</div>
+                <div id="cloud-modal" class="hidden fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4">
+                    <div class="w-full max-w-sm bg-[#0b0f1a] border border-sky-500/40 rounded-2xl p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="text-base font-black text-white">☁️ Conta na nuvem</div>
+                            <button type="button" onclick="closeCloudLogin()" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+                        </div>
+                        <div class="text-[11px] text-slate-400">Entre para salvar sua carreira na nuvem e continuar de qualquer aparelho.</div>
+                        <div id="cloud-form" class="space-y-2">
+                            <input id="cloud-email" type="email" autocomplete="email" placeholder="E-mail" class="w-full bg-[#07090f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                            <input id="cloud-pass" type="password" autocomplete="current-password" placeholder="Senha (mín. 6 caracteres)" class="w-full bg-[#07090f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                            <div class="flex gap-2">
+                                <button type="button" onclick="cloudSubmit('login')" class="arcade-btn flex-1 bg-sky-600 text-white font-extrabold text-sm py-2 rounded-xl">Entrar</button>
+                                <button type="button" onclick="cloudSubmit('signup')" class="arcade-btn flex-1 bg-emerald-600 text-white font-extrabold text-sm py-2 rounded-xl">Criar conta</button>
+                            </div>
+                        </div>
+                        <div id="cloud-logged" class="hidden space-y-2">
+                            <div class="text-sm text-slate-200">Conectado como <strong id="cloud-who"></strong></div>
+                            <div class="text-[11px] text-emerald-300">Sua carreira é salva automaticamente na nuvem.</div>
+                            <button type="button" onclick="cloudLogout()" class="arcade-btn w-full bg-rose-700 text-white font-extrabold text-sm py-2 rounded-xl">Sair</button>
+                        </div>
+                        <div id="cloud-msg" class="hidden"></div>
                     </div>
-                </button>
+                </div>
 
                 <!-- Barra inferior do menu -->
                 <div class="w-full max-w-2xl flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
@@ -336,6 +352,7 @@
                         <span class="hidden sm:inline">Build Pixel Career</span>
                     </div>
                     <div class="flex items-center gap-2">
+                        <button id="btn-cloud" type="button" onclick="openCloudLogin()" class="arcade-btn text-[11px] font-bold px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:bg-sky-500/35">☁️ Entrar</button>
                         <a href="https://discord.gg/EmbZuWzd8W" target="_blank" rel="noopener noreferrer" class="arcade-btn text-[11px] font-bold px-3 py-1.5 rounded-lg bg-[#5865F2]/20 border border-[#5865F2]/40 text-indigo-200 hover:bg-[#5865F2]/35">Discord</a>
                         <a href="https://www.instagram.com/pedro.kgz/" target="_blank" rel="noopener noreferrer" class="arcade-btn text-[11px] font-bold px-3 py-1.5 rounded-lg bg-pink-500/15 border border-pink-500/40 text-pink-200 hover:bg-pink-500/25">@pedro.kgz</a>
                     </div>
@@ -348,7 +365,7 @@
             <div class="bg-gradient-to-r from-[#141926] via-[#1c1322] to-[#141926] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <button type="button" onclick="showScreen('title')" class="arcade-btn text-[10px] font-bold text-slate-400 hover:text-white mb-2 inline-flex items-center gap-1">
+                        <button type="button" onclick="goToMainMenu()" class="arcade-btn text-[10px] font-bold text-slate-400 hover:text-white mb-2 inline-flex items-center gap-1">
                             ← Menu Principal
                         </button>
                         <div class="inline-block font-pixel text-[9px] text-amber-400 bg-amber-400/10 border border-amber-400/30 px-2.5 py-1 rounded-full mb-2">
@@ -636,6 +653,26 @@
                             <label for="select-mp-fighter" class="block text-[11px] font-bold text-slate-300 mb-1">Atleta</label>
                             <select id="select-mp-fighter" onchange="updateMpFighterPreview()" class="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white outline-none"></select>
                         </div>
+                    </div>
+                </div>
+
+                <div id="ranked-card" class="bg-gradient-to-br from-amber-950/40 to-[#07090f] border border-amber-500/40 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-3 flex-wrap">
+                        <div class="min-w-0">
+                            <div class="text-sm font-black text-amber-300">🏆 Ranked</div>
+                            <p class="text-xs text-slate-400 mt-1">Busca jogadores online por cerca de 15s. Se ninguém aparecer, você enfrenta um Bot (vale menos pontos).</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div id="ranked-tier" class="text-base font-black text-white">🥉 Bronze</div>
+                            <div id="ranked-rp" class="text-[11px] text-amber-200 font-bold">0 RP • 0V-0D</div>
+                        </div>
+                    </div>
+                    <button id="ranked-start-btn" type="button" onclick="startRankedSearch()" class="w-full arcade-btn bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs sm:text-sm py-3 rounded-xl shadow">
+                        🔎 Buscar Partida Ranked ▶
+                    </button>
+                    <div id="ranked-search-box" class="hidden flex items-center justify-between gap-3 bg-amber-950/40 border border-amber-500/40 rounded-xl px-3 py-2.5">
+                        <div id="ranked-search-text" class="text-xs font-extrabold text-amber-200">🔎 Procurando adversário...</div>
+                        <button type="button" onclick="cancelRankedSearch()" class="arcade-btn bg-rose-950/80 hover:bg-rose-900 border border-rose-700/70 text-xs font-bold text-rose-200 px-3 py-1.5 rounded-lg">Cancelar</button>
                     </div>
                 </div>
 
@@ -1209,36 +1246,6 @@
         </div>
     </div>
 
-    <div id="cloud-modal" class="hidden fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4">
-        <div class="w-full max-w-sm bg-[#0b0f1a] border border-sky-500/40 rounded-2xl p-4 space-y-3 shadow-2xl">
-            <div class="flex items-center justify-between">
-                <div class="font-pixel text-[10px] text-sky-300">☁️ SAVE EM NUVEM</div>
-                <button type="button" onclick="cloudClose()" class="arcade-btn text-slate-300 hover:text-white font-black px-2">✕</button>
-            </div>
-            <div id="cloud-status" class="text-xs font-bold text-slate-300">Desconectado</div>
-            <div id="cloud-notconfigured" class="hidden text-xs rounded-xl p-2.5 bg-amber-950/50 border border-amber-500/50 text-amber-200">
-                A nuvem ainda não foi configurada. Cole a config do Firebase em <code>FIREBASE_CLOUD_CONFIG</code> no código do jogo. Enquanto isso, o save local continua funcionando.
-            </div>
-            <div id="cloud-form" class="space-y-2">
-                <input id="cloud-email" type="email" autocomplete="email" placeholder="E-mail" class="w-full bg-[#07090f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-sky-400">
-                <input id="cloud-pass" type="password" autocomplete="current-password" placeholder="Senha (mín. 6 caracteres)" class="w-full bg-[#07090f] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-sky-400">
-                <div class="flex gap-2">
-                    <button type="button" onclick="cloudSignIn()" class="arcade-btn flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs py-2 rounded-xl">Entrar</button>
-                    <button type="button" onclick="cloudSignUp()" class="arcade-btn flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs py-2 rounded-xl">Criar conta</button>
-                </div>
-                <button type="button" onclick="cloudGoogle()" class="arcade-btn w-full bg-white hover:bg-slate-200 text-slate-900 font-black text-xs py-2 rounded-xl">Entrar com Google</button>
-                <button type="button" onclick="cloudResetPass()" class="w-full text-[11px] text-slate-400 hover:text-sky-300 underline">Esqueci minha senha</button>
-            </div>
-            <div id="cloud-logged" class="hidden space-y-2">
-                <button type="button" onclick="cloudPushNow()" class="arcade-btn w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs py-2 rounded-xl">⬆ Enviar save para a nuvem</button>
-                <button type="button" onclick="cloudPullNow()" class="arcade-btn w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-black text-xs py-2 rounded-xl">⬇ Baixar save da nuvem</button>
-                <button type="button" onclick="cloudSignOut()" class="arcade-btn w-full bg-rose-900/60 hover:bg-rose-800/60 text-rose-100 font-bold text-xs py-2 rounded-xl">Sair da conta</button>
-                <div class="text-[10px] text-slate-500">Seu progresso é enviado automaticamente enquanto você joga.</div>
-            </div>
-            <div id="cloud-msg" class="hidden"></div>
-        </div>
-    </div>
-
     <script type="module">
         // Firebase é opcional: carregado dinamicamente para não travar o jogo se a CDN falhar
         let initializeApp, getAuth, signInAnonymously, signInWithCustomToken, getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot;
@@ -1367,7 +1374,11 @@
                 localTurnSide: 'host',
                 lastResolvedTurn: 0,
                 unsub: null,
-                selectedHostFighter: null
+                selectedHostFighter: null,
+                ranked: false,
+                bot: false,
+                viaPeer: false,
+                rankedInFight: false
             };
 
             function setMpStatusBadge(text, ok) {
@@ -2065,6 +2076,16 @@
             };
 
             window.leaveMpRoom = function () {
+                rankedAbortSearch();
+                // Sair de uma luta ranked em andamento conta como derrota
+                if (mpState.ranked && mpState.rankedInFight && fightState && !fightState.over && !fightState.rankedDone) {
+                    fightState.rankedDone = true;
+                    applyRankedResult(false, mpState.bot);
+                }
+                mpState.ranked = false;
+                mpState.bot = false;
+                mpState.viaPeer = false;
+                mpState.rankedInFight = false;
                 if (mpState.unsub) {
                     mpState.unsub();
                     mpState.unsub = null;
@@ -2168,6 +2189,257 @@
                 handleIncomingRoomSnapshot(localMpRoom);
             };
 
+            // ================= RANKED: matchmaking com jogadores + Bot de reserva =================
+            const RANKED_KEY = 'pixelUfcRanked_v1';
+            const RANKED_TIERS = [
+                { min: 0, name: '🥉 Bronze' }, { min: 200, name: '🥈 Prata' }, { min: 400, name: '🥇 Ouro' },
+                { min: 700, name: '💎 Platina' }, { min: 1000, name: '🔷 Diamante' }, { min: 1400, name: '🏆 Lenda' }
+            ];
+            const RANKED_SEARCH_MS = 15000;
+            let rankedSearch = null;
+            let ranked = (function () {
+                try { const d = JSON.parse(localStorage.getItem(RANKED_KEY)); if (d && typeof d.rp === 'number') return d; } catch (e) {}
+                return { rp: 0, w: 0, l: 0, at: 0 };
+            })();
+
+            function rankedTier(rp) {
+                let t = RANKED_TIERS[0];
+                RANKED_TIERS.forEach(x => { if (rp >= x.min) t = x; });
+                return t.name;
+            }
+            function renderRankedCard() {
+                const a = document.getElementById('ranked-tier');
+                const b = document.getElementById('ranked-rp');
+                if (a) a.textContent = rankedTier(ranked.rp);
+                if (b) b.textContent = `${ranked.rp} RP • ${ranked.w}V-${ranked.l}D`;
+            }
+            function saveRanked() {
+                ranked.at = Date.now();
+                try { localStorage.setItem(RANKED_KEY, JSON.stringify(ranked)); } catch (e) {}
+                if (typeof cloudPushRanked === 'function') cloudPushRanked();
+                renderRankedCard();
+            }
+            // Vitória vs jogador +25 / derrota -20. Vs Bot: +12 / -12 (para não dar para farmar pontos).
+            function applyRankedResult(won, vsBot) {
+                const before = ranked.rp;
+                const tierBefore = rankedTier(before);
+                const delta = won ? (vsBot ? 12 : 25) : (vsBot ? -12 : -20);
+                ranked.rp = Math.max(0, ranked.rp + delta);
+                if (won) ranked.w += 1; else ranked.l += 1;
+                saveRanked();
+                return { delta: ranked.rp - before, tierBefore, tierAfter: rankedTier(ranked.rp) };
+            }
+            function rankedOpponentLeft() {
+                if (!mpState.ranked || mpState.bot || !fightState || fightState.over || !localMpRoom) return false;
+                localMpRoom.status = 'finished';
+                localMpRoom.winner = mpState.role === 'host' ? 'host' : 'guest';
+                localMpRoom.method = 'Adversário desconectou';
+                syncMpRoomStateToFight(localMpRoom);
+                return true;
+            }
+            function rankedSetUi(searching) {
+                document.getElementById('ranked-search-box')?.classList.toggle('hidden', !searching);
+                document.getElementById('ranked-start-btn')?.classList.toggle('hidden', searching);
+            }
+            function rankedAbortSearch() {
+                if (!rankedSearch) return;
+                const rs = rankedSearch;
+                rankedSearch = null;
+                rs.cancelled = true;
+                clearInterval(rs.tick);
+                clearTimeout(rs.hostTimer);
+                if (rs.hostFinish) rs.hostFinish('cancel');
+                rankedSetUi(false);
+            }
+            window.cancelRankedSearch = function () {
+                rankedAbortSearch();
+                leaveMpRoom();
+            };
+
+            function pickRankedBot(me) {
+                const all = [];
+                Object.values(getRealRostersCache()).forEach(l => (l || []).forEach(f => { if (f && f.stats && f.name !== me.name) all.push(f); }));
+                const target = calcOVR(me.stats) + Math.round(Math.random() * 8 - 4);
+                all.sort((a, b) => Math.abs(calcOVR(a.stats) - target) - Math.abs(calcOVR(b.stats) - target));
+                const pool = all.slice(0, 6);
+                return JSON.parse(JSON.stringify(pool[Math.floor(Math.random() * pool.length)]));
+            }
+            // Ações: em pé 1=trocação 2=bomba 3=queda 4=joelhada • no chão 1=G&P 2=passar guarda 3=finalizar 4=levantar
+            function rankedBotPick(room) {
+                const bot = room.guestFighter;
+                const s = bot.stats;
+                const stm = room.p2Stm;
+                const r = Math.random();
+                if (room.ground) {
+                    if (stm < 25) return r < 0.6 ? 4 : 2;
+                    if (r < 0.12) return 4;
+                    const subChance = s.bjj >= s.str ? 0.38 : 0.20;
+                    if (r < 0.12 + subChance) return 3;
+                    return r < 0.75 ? 1 : 2;
+                }
+                if (stm < 30) return r < 0.7 ? 1 : 4;
+                const td = s.wre >= s.str + 4 ? 0.30 : 0.15;
+                if (r < td) return 3;
+                if (r < td + 0.22) return 2;
+                if (r < td + 0.42) return 4;
+                return 1;
+            }
+            function startRankedBotFight(me) {
+                const bot = pickRankedBot(me);
+                const code = 'RANKB';
+                localMpRoom = buildInitialMpRoom(code, JSON.parse(JSON.stringify(me)), bot);
+                localMpRoom.guestUid = 'bot';
+                localMpRoom.logs = [`🤖 Nenhum jogador encontrado. Você enfrentará um Bot: ${formatFighterDisplayName(bot)}.`];
+                mpState.active = true;
+                mpState.roomCode = code;
+                mpState.role = 'host';
+                mpState.lastResolvedTurn = 0;
+                mpState.selectedHostFighter = JSON.parse(JSON.stringify(me));
+                mpState.ranked = true;
+                mpState.bot = true;
+                mpState.viaPeer = true;
+                handleIncomingRoomSnapshot(localMpRoom);
+            }
+
+            // Tenta ocupar a vaga RKn (vira anfitrião e espera). Se já estiver ocupada, entra nela como convidado.
+            function rankedTrySlot(n, me, rs) {
+                return new Promise(resolve => {
+                    let done = false;
+                    let p = null;
+                    const finish = (v) => { if (done) return; done = true; clearTimeout(rs.hostTimer); rs.hostFinish = null; resolve(v); };
+                    const resetHost = () => {
+                        try { p && p.destroy(); } catch (e) {}
+                        if (peerInstance === p) peerInstance = null;
+                        rs.peer = null; localMpRoom = null;
+                        mpState.active = false; mpState.roomCode = null; mpState.role = null;
+                        mpState.ranked = false; mpState.viaPeer = false;
+                    };
+                    try { p = new window.Peer(`pixelufc_RK${n}`); } catch (e) { finish('busy'); return; }
+                    p.on('open', () => {
+                        if (rs.cancelled) { try { p.destroy(); } catch (e) {} finish('cancel'); return; }
+                        const code = generateRoomCode();
+                        peerInstance = p;
+                        rs.peer = p;
+                        localMpRoom = buildInitialMpRoom(code, JSON.parse(JSON.stringify(me)));
+                        mpState.active = true;
+                        mpState.roomCode = code;
+                        mpState.role = 'host';
+                        mpState.lastResolvedTurn = 0;
+                        mpState.selectedHostFighter = JSON.parse(JSON.stringify(me));
+                        mpState.ranked = true;
+                        mpState.bot = false;
+                        mpState.viaPeer = true;
+                        p.on('connection', (conn) => bindHostConnection(conn, code));
+                        rs.hostFinish = (v) => finish(v);
+                        const remaining = Math.max(500, rs.total - (Date.now() - rs.start));
+                        rs.hostTimer = setTimeout(() => { if (!done) { resetHost(); finish('timeout'); } }, remaining);
+                    });
+                    p.on('error', (err) => {
+                        if (done) return;
+                        if (err && err.type === 'unavailable-id') {
+                            try { p.destroy(); } catch (e) {}
+                            rankedProbe(n, me, rs).then(finish);
+                        } else {
+                            resetHost();
+                            finish('busy');
+                        }
+                    });
+                });
+            }
+
+            function rankedProbe(n, me, rs) {
+                return new Promise(resolve => {
+                    let done = false;
+                    let conn = null;
+                    let timer = null;
+                    const gp = new window.Peer();
+                    const end = (v) => {
+                        if (done) return;
+                        done = true;
+                        clearTimeout(timer);
+                        if (v !== 'matched') { try { conn && conn.close(); } catch (e) {} try { gp.destroy(); } catch (e) {} }
+                        resolve(v);
+                    };
+                    timer = setTimeout(() => end('busy'), 3500);
+                    gp.on('error', () => end('busy'));
+                    gp.on('open', () => {
+                        if (rs.cancelled) { end('cancel'); return; }
+                        conn = gp.connect(`pixelufc_RK${n}`, { reliable: true });
+                        conn.on('open', () => conn.send({ type: 'join', fighter: me, ranked: true }));
+                        conn.on('data', (msg) => {
+                            if (!msg || typeof msg !== 'object') return;
+                            if (msg.type === 'busy') { end('busy'); return; }
+                            if (msg.type === 'state' && msg.room) {
+                                if (!done) {
+                                    peerInstance = gp;
+                                    peerConn = conn;
+                                    rs.peer = gp;
+                                    mpState.active = true;
+                                    mpState.roomCode = msg.room.code;
+                                    mpState.role = 'guest';
+                                    mpState.lastResolvedTurn = 0;
+                                    mpState.selectedHostFighter = null;
+                                    mpState.ranked = true;
+                                    mpState.bot = false;
+                                    mpState.viaPeer = true;
+                                    end('matched');
+                                }
+                                localMpRoom = msg.room;
+                                handleIncomingRoomSnapshot(msg.room);
+                            }
+                        });
+                        conn.on('close', () => {
+                            if (done && peerConn === conn && mpState.role === 'guest') {
+                                if (fightState && !fightState.over && !rankedOpponentLeft()) showMpError('O adversário desconectou.');
+                            } else end('busy');
+                        });
+                        conn.on('error', () => end('busy'));
+                    });
+                });
+            }
+
+            window.startRankedSearch = async function () {
+                if (rankedSearch) return;
+                showMpError('');
+                unlockMobileAudio();
+                const me = getSelectedMpFighter();
+                if (!me) { showMpError('Escolha seu lutador antes de buscar partida.'); return; }
+                leaveMpRoom();
+                mpState.selectedHostFighter = JSON.parse(JSON.stringify(me));
+                const rs = { cancelled: false, start: Date.now(), total: RANKED_SEARCH_MS, tick: null, hostTimer: null, hostFinish: null, peer: null };
+                rankedSearch = rs;
+                rankedSetUi(true);
+                const upd = () => {
+                    const left = Math.max(0, Math.ceil((rs.total - (Date.now() - rs.start)) / 1000));
+                    const el = document.getElementById('ranked-search-text');
+                    if (el) el.textContent = `🔎 Procurando adversário... ${left}s`;
+                };
+                upd();
+                rs.tick = setInterval(upd, 500);
+
+                let result = 'none';
+                if (typeof window.Peer !== 'undefined') {
+                    outer: while (!rs.cancelled && Date.now() - rs.start < rs.total) {
+                        for (let n = 1; n <= 6; n++) {
+                            if (rs.cancelled || Date.now() - rs.start >= rs.total) break;
+                            const r = await rankedTrySlot(n, me, rs);
+                            if (r === 'matched') { result = 'matched'; break outer; }
+                            if (r === 'timeout') break outer;
+                        }
+                        if (!rs.cancelled) await new Promise(res => setTimeout(res, 1200));
+                    }
+                } else {
+                    await new Promise(res => setTimeout(res, 3000));
+                }
+                if (rs.cancelled) return;
+                clearInterval(rs.tick);
+                rankedSearch = null;
+                rankedSetUi(false);
+                if (result === 'matched') return;
+                startRankedBotFight(me);
+            };
+            renderRankedCard();
+
             window.createMpRoom = async function () {
                 showMpError('');
                 unlockMobileAudio();
@@ -2215,42 +2487,51 @@
                     document.getElementById('mp-actions-grid')?.classList.add('hidden');
                 });
 
-                peerInstance.on('connection', (conn) => {
-                    peerConn = conn;
-                    conn.on('data', (msg) => {
-                        if (!msg || typeof msg !== 'object') return;
-                        if (msg.type === 'join' && localMpRoom && localMpRoom.status === 'waiting') {
-                            localMpRoom.hostFighter = resolveHostFighterForRoom(localMpRoom);
-                            localMpRoom.status = 'fighting';
-                            localMpRoom.guestFighter = msg.fighter;
-                            localMpRoom.logs = [
-                                `🏠 Sala ${code} criada por ${formatFighterDisplayName(localMpRoom.hostFighter)}.`,
-                                `🔥 ${formatFighterDisplayName(msg.fighter)} entrou na sala! Luta iniciada!`
-                            ];
-                            conn.send({ type: 'state', room: localMpRoom });
-                            handleIncomingRoomSnapshot(localMpRoom);
-                        } else if (msg.type === 'choice' && localMpRoom) {
-                            localMpRoom.guestChoice = msg.slot;
-                            if (localMpRoom.hostChoice && localMpRoom.guestChoice) {
-                                mpState.lastResolvedTurn = localMpRoom.turn;
-                                resolveMpTurnOnHost(null, localMpRoom);
-                            } else {
-                                conn.send({ type: 'state', room: localMpRoom });
-                                syncMpRoomStateToFight(localMpRoom);
-                            }
-                        }
-                    });
-                    conn.on('close', () => {
-                        if (fightState && !fightState.over) {
-                            showMpError('O adversário desconectou da sala.');
-                        }
-                    });
-                });
+                peerInstance.on('connection', (conn) => bindHostConnection(conn, code));
 
                 peerInstance.on('error', () => {
                     showMpError('Não foi possível abrir a sala P2P agora. Tente novamente.');
                 });
             };
+
+            // Trata uma conexão P2P recebida pelo anfitrião (sala de amigo ou partida ranked)
+            function bindHostConnection(conn, code) {
+                conn.on('data', (msg) => {
+                    if (!msg || typeof msg !== 'object') return;
+                    if (msg.type === 'join') {
+                        if (localMpRoom && localMpRoom.status === 'waiting') {
+                            peerConn = conn;
+                            localMpRoom.hostFighter = resolveHostFighterForRoom(localMpRoom);
+                            localMpRoom.status = 'fighting';
+                            localMpRoom.guestFighter = msg.fighter;
+                            localMpRoom.logs = [
+                                mpState.ranked ? `🏆 Partida Ranked encontrada!` : `🏠 Sala ${code} criada por ${formatFighterDisplayName(localMpRoom.hostFighter)}.`,
+                                `🔥 ${formatFighterDisplayName(msg.fighter)} entrou na sala! Luta iniciada!`
+                            ];
+                            conn.send({ type: 'state', room: localMpRoom });
+                            if (rankedSearch && rankedSearch.hostFinish) rankedSearch.hostFinish('matched');
+                            handleIncomingRoomSnapshot(localMpRoom);
+                        } else {
+                            try { conn.send({ type: 'busy' }); } catch (e) {}
+                        }
+                    } else if (msg.type === 'choice' && localMpRoom && conn === peerConn) {
+                        localMpRoom.guestChoice = msg.slot;
+                        if (localMpRoom.hostChoice && localMpRoom.guestChoice) {
+                            mpState.lastResolvedTurn = localMpRoom.turn;
+                            resolveMpTurnOnHost(null, localMpRoom);
+                        } else {
+                            conn.send({ type: 'state', room: localMpRoom });
+                            syncMpRoomStateToFight(localMpRoom);
+                        }
+                    }
+                });
+                conn.on('close', () => {
+                    if (conn !== peerConn) return;
+                    if (fightState && !fightState.over) {
+                        if (!rankedOpponentLeft()) showMpError('O adversário desconectou da sala.');
+                    }
+                });
+            }
 
             window.joinMpRoom = async function () {
                 showMpError('');
@@ -2356,6 +2637,7 @@
             }
 
             function startMpFightScreen(room) {
+                if (mpState.ranked) mpState.rankedInFight = true;
                 clearFightTimers();
                 stopWalkoutMusic();
 
@@ -2504,7 +2786,14 @@
                     const isLocal = mpState.role === 'local';
                     const iWon = (mpState.role === 'host' && room.winner === 'host') || (mpState.role === 'guest' && room.winner === 'guest');
                     playSfx('win');
-                    document.getElementById('result-badge').textContent = isLocal ? '1V1 LOCAL' : '1V1 MULTIPLAYER ONLINE';
+                    let rankedHtml = '';
+                    if (mpState.ranked && !fightState.rankedDone) {
+                        fightState.rankedDone = true;
+                        mpState.rankedInFight = false;
+                        const rr = applyRankedResult(iWon, mpState.bot);
+                        rankedHtml = `<div class="pt-1 border-t border-slate-700 mt-1">🏆 Ranked${mpState.bot ? ' (vs Bot)' : ''}: <strong class="${rr.delta >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${rr.delta >= 0 ? '+' : ''}${rr.delta} RP</strong> • ${ranked.rp} RP • ${rr.tierAfter}${rr.tierAfter !== rr.tierBefore ? ' ✨ (mudou de liga!)' : ''}</div>`;
+                    }
+                    document.getElementById('result-badge').textContent = isLocal ? '1V1 LOCAL' : (mpState.ranked ? '🏆 PARTIDA RANKED' : '1V1 MULTIPLAYER ONLINE');
                     document.getElementById('result-title').textContent = isLocal
                         ? (room.winner === 'host' ? '🏆 Jogador 1 (Azul) Venceu!' : '🏆 Jogador 2 (Vermelho) Venceu!')
                         : (iWon ? '🏆 Você Venceu o 1v1!' : '❌ Seu Adversário Venceu!');
@@ -2512,6 +2801,7 @@
                     document.getElementById('result-rewards').innerHTML = `
                         <div>Azul (${formatFighterDisplayName(room.hostFighter)}): <strong>${Math.max(0, Math.round(room.p1Hp))}% HP</strong></div>
                         <div>Vermelho (${formatFighterDisplayName(room.guestFighter)}): <strong>${Math.max(0, Math.round(room.p2Hp))}% HP</strong></div>
+                        ${rankedHtml}
                     `;
                     document.getElementById('result-modal').classList.remove('hidden');
                     return;
@@ -2573,7 +2863,7 @@
                 fightState.awaitingDecision = false;
                 setDecisionButtonsEnabled(false, false);
 
-                if (mpTransport === 'firebase' && fbDb) {
+                if (mpTransport === 'firebase' && fbDb && !mpState.viaPeer) {
                     const roomRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'ufc_mp_rooms', mpState.roomCode);
                     const field = mpState.role === 'host' ? 'hostChoice' : 'guestChoice';
                     try {
@@ -2584,6 +2874,7 @@
 
                 if (mpState.role === 'host' && localMpRoom) {
                     localMpRoom.hostChoice = slot;
+                    if (mpState.bot) localMpRoom.guestChoice = rankedBotPick(localMpRoom);
                     if (peerConn) peerConn.send({ type: 'state', room: localMpRoom });
                     handleIncomingRoomSnapshot(localMpRoom);
                 } else if (mpState.role === 'guest' && peerConn) {
@@ -3642,6 +3933,14 @@
                     }
                 }
             }
+            window.showScreen = showScreen;
+
+            // Botão "← Menu Principal": sai de qualquer sala/busca ranked e volta ao menu
+            window.goToMainMenu = function () {
+                try { leaveMpRoom(); } catch (e) {}
+                showScreen('title');
+                try { refreshContinueBtn(); } catch (e) {}
+            };
 
             window.enterCareerFromMenu = function (mode) {
                 unlockMobileAudio();
@@ -3918,12 +4217,14 @@
                 if (!career) return;
                 const list = career.rosters[career.division] || [];
                 const pIdx = list.findIndex(f => f.id === career.playerId);
+                const hurtId = (career.interim && career.interim.div === career.division) ? career.interim.champId : null;
+                const ok = f => f && f.id !== career.playerId && f.id !== hurtId;
+                let pick = null;
                 if (pIdx > 0) {
-                    selectedOpponentId = list[Math.max(0, pIdx - 1)].id;
-                } else {
-                    const other = list.find(f => f.id !== career.playerId);
-                    selectedOpponentId = other ? other.id : null;
+                    for (let i = pIdx - 1; i >= 0 && !pick; i--) if (ok(list[i])) pick = list[i];
                 }
+                if (!pick) pick = list.find(ok);
+                selectedOpponentId = pick ? pick.id : null;
             }
 
             function getPlayer() {
@@ -4138,30 +4439,34 @@
 
             function generateShortNoticeCallup() {
                 if (!career || career.fired || career.retired) return;
-                career.shortNoticeOffer = null;
-                if (career.injuryFights > 0) return;
-                // Intervalo mínimo entre convocações (em cards) e chance baixa
-                const SN_COOLDOWN = 5;
-                if (career.lastShortNoticeEvent != null && (career.nextEventNumber - career.lastShortNoticeEvent) < SN_COOLDOWN) return;
-                if (Math.random() > 0.15) return;
+                // Menos convocações: chance baixa + intervalo mínimo de 4 cards entre elas
+                if (career.lastCallupEvent && career.nextEventNumber - career.lastCallupEvent < 4) {
+                    career.shortNoticeOffer = null;
+                    return;
+                }
+                if (Math.random() > 0.15) {
+                    career.shortNoticeOffer = null;
+                    return;
+                }
                 const list = career.rosters[career.division] || [];
                 const player = getPlayer();
                 const pIdx = list.findIndex(f => f.id === player.id);
-                if (pIdx < 0) return;
-                // Campeão (#1) nunca é alvo de luta em cima da hora, e ninguém lesionado também
-                const injuredChampId = (career.interim && career.interim.div === career.division) ? career.interim.champId : null;
-                const targetIdx = Math.max(1, pIdx - (2 + Math.floor(Math.random() * 3)));
+                const targetIdx = Math.max(0, pIdx - (2 + Math.floor(Math.random() * 3)));
                 const targetOpp = list[targetIdx];
-                if (!targetOpp || targetOpp.id === player.id || targetOpp.id === selectedOpponentId) return;
-                if (targetOpp.id === injuredChampId || targetIdx === 0) return;
-                const origOpp = [list[targetIdx + 1], list[targetIdx - 1]].find((f, i) => f && f.id !== player.id && f.id !== injuredChampId && !(i === 1 && targetIdx - 1 === 0));
-                career.lastShortNoticeEvent = career.nextEventNumber;
+                const injuredChamp = career.interim && career.interim.div === career.division && career.interim.champId === (targetOpp && targetOpp.id);
+                if (!targetOpp || targetOpp.id === player.id || targetOpp.id === selectedOpponentId || injuredChamp) {
+                    career.shortNoticeOffer = null;
+                    return;
+                }
+                career.lastCallupEvent = career.nextEventNumber;
+                const injuredIdx = Math.max(0, targetIdx - 1);
+                const injuredName = list[injuredIdx]?.name || 'o desafiante oficial';
                 career.shortNoticeOffer = {
                     oppId: targetOpp.id,
                     oppName: targetOpp.name,
-                    oppRank: `#${targetIdx + 1}`,
-                    injuredName: origOpp ? origOpp.name : 'o desafiante oficial',
-                    bonusPurse: 12000
+                    oppRank: targetIdx === 0 ? 'Campeão' : `#${targetIdx + 1}`,
+                    injuredName,
+                    bonusPurse: 12000 + (targetIdx === 0 ? 15000 : 0)
                 };
             }
 
@@ -4222,223 +4527,151 @@
             const SAVE_KEY = 'pixelUfcCareerSave_v1';
             function saveCareer() {
                 if (!career || career.fired || career.retired) return;
-                try { localStorage.setItem(SAVE_KEY, JSON.stringify({ career, selectedOpponentId, savedAt: Date.now() })); } catch (e) {}
-                cloudQueuePush();
+                try {
+                    const payload = JSON.stringify({ career, selectedOpponentId, savedAt: Date.now() });
+                    localStorage.setItem(SAVE_KEY, payload);
+                    cloudPush(payload);
+                } catch (e) {}
             }
-            function clearCareerSave(alsoCloud) {
+            function clearCareerSave() {
                 try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-                if (alsoCloud) cloudDeleteSave();
+                cloudPush(null);
             }
 
-            // ============================================================
-            // SAVE EM NUVEM (Firebase Auth + Firestore)
-            // Cole aqui a config do seu projeto Firebase (Configurações do projeto > Seus apps > Web).
-            // Enquanto estiver vazia, o jogo funciona normalmente só com o save local.
-            // ============================================================
-            const FIREBASE_CLOUD_CONFIG = {
-                apiKey: 'AIzaSyD93dCMEpm4xItel_am3_F5htjZqZ6LqMY',
-                authDomain: 'pixel-ufc.firebaseapp.com',
-                projectId: 'pixel-ufc',
-                storageBucket: 'pixel-ufc.firebasestorage.app',
-                messagingSenderId: '935313022135',
-                appId: '1:935313022135:web:d7782c61cfdf066925c132'
+            // ================= LOGIN EM NUVEM (Firebase Auth + Firestore) =================
+            // Preencha com a config do SEU projeto Firebase (Console > Configurações do projeto > Seus apps > Web).
+            // Ative em Authentication > Método de login > "E-mail/senha" e crie o Firestore Database.
+            const CLOUD_FIREBASE_CONFIG = {
+                apiKey: '',
+                authDomain: '',
+                projectId: '',
+                appId: ''
             };
-            const CLOUD_COLLECTION = 'pixelUfcSaves';
-            const FB_VER = '11.6.1';
-            const cloud = { ready: false, loading: null, user: null, auth: null, db: null, authM: null, fsM: null, timer: null, syncing: false };
+            let cloud = { ready: false, user: null, auth: null, db: null, fns: null, timer: null, last: null };
 
-            function cloudConfigured() { return Boolean(FIREBASE_CLOUD_CONFIG.apiKey && FIREBASE_CLOUD_CONFIG.projectId); }
-            function cloudMsg(t, ok) {
+            function cloudConfig() {
+                if (CLOUD_FIREBASE_CONFIG.apiKey && CLOUD_FIREBASE_CONFIG.projectId) return CLOUD_FIREBASE_CONFIG;
+                try { if (typeof __firebase_config !== 'undefined' && __firebase_config) return JSON.parse(__firebase_config); } catch (e) {}
+                return null;
+            }
+            function cloudMsg(text, ok) {
                 const el = document.getElementById('cloud-msg');
                 if (!el) return;
-                el.textContent = t || '';
-                el.className = 'text-xs font-bold rounded-xl p-2.5 ' + (!t ? 'hidden' : (ok ? 'bg-emerald-950/70 border border-emerald-500/60 text-emerald-200' : 'bg-rose-950/70 border border-rose-500/60 text-rose-200'));
+                el.textContent = text || '';
+                el.className = 'text-xs font-bold rounded-xl p-2.5 ' + (text ? (ok ? 'bg-emerald-950/70 border border-emerald-500/60 text-emerald-200' : 'bg-rose-950/70 border border-rose-500/60 text-rose-200') : 'hidden');
             }
-            function cloudErr(e) {
-                const code = (e && e.code) || '';
-                const map = {
-                    'auth/invalid-email': 'E-mail inválido.',
-                    'auth/missing-password': 'Digite a senha.',
-                    'auth/weak-password': 'Senha fraca (mínimo 6 caracteres).',
-                    'auth/email-already-in-use': 'Esse e-mail já tem conta. Use "Entrar".',
-                    'auth/invalid-credential': 'E-mail ou senha incorretos.',
-                    'auth/wrong-password': 'E-mail ou senha incorretos.',
-                    'auth/user-not-found': 'Conta não encontrada.',
-                    'auth/too-many-requests': 'Muitas tentativas. Aguarde um pouco.',
-                    'auth/popup-closed-by-user': 'Login com Google cancelado.',
-                    'auth/network-request-failed': 'Sem conexão com a internet.',
-                    'permission-denied': 'Sem permissão no Firestore. Confira as regras de segurança.'
-                };
-                return map[code] || ('Erro: ' + (code || (e && e.message) || 'desconhecido'));
-            }
-            function cloudRenderStatus() {
-                const st = document.getElementById('cloud-status');
-                const loggedBox = document.getElementById('cloud-logged');
-                const formBox = document.getElementById('cloud-form');
-                const warn = document.getElementById('cloud-notconfigured');
-                const chip = document.getElementById('cloud-chip');
-                if (warn) warn.classList.toggle('hidden', cloudConfigured());
-                if (loggedBox) loggedBox.classList.toggle('hidden', !cloud.user);
-                if (formBox) formBox.classList.toggle('hidden', Boolean(cloud.user) || !cloudConfigured());
-                if (st) st.textContent = cloud.user ? ('Conectado: ' + (cloud.user.email || cloud.user.displayName || 'conta')) : 'Desconectado';
-                if (chip) chip.textContent = cloud.user ? '☁️ Nuvem ativa' : '☁️ Entrar / Save em nuvem';
+            function cloudRefreshUi() {
+                const u = cloud.user;
+                const btn = document.getElementById('btn-cloud');
+                if (btn) btn.textContent = u ? '☁️ ' + (u.email || 'Conectado').split('@')[0] : '☁️ Entrar';
+                document.getElementById('cloud-form')?.classList.toggle('hidden', Boolean(u));
+                document.getElementById('cloud-logged')?.classList.toggle('hidden', !u);
+                const who = document.getElementById('cloud-who');
+                if (who) who.textContent = u ? u.email : '';
             }
             async function cloudInit() {
                 if (cloud.ready) return true;
-                if (!cloudConfigured()) return false;
-                if (cloud.loading) return cloud.loading;
-                cloud.loading = (async () => {
-                    try {
-                        const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
-                        const [appM, authM, fsM] = await Promise.all([
-                            import(base + 'firebase-app.js'),
-                            import(base + 'firebase-auth.js'),
-                            import(base + 'firebase-firestore.js')
-                        ]);
-                        const app = appM.initializeApp(FIREBASE_CLOUD_CONFIG, 'pixelUfcCloud');
-                        cloud.auth = authM.getAuth(app);
-                        cloud.db = fsM.getFirestore(app);
-                        cloud.authM = authM; cloud.fsM = fsM;
-                        cloud.ready = true;
-                        authM.onAuthStateChanged(cloud.auth, u => {
-                            cloud.user = u || null;
-                            cloudRenderStatus();
-                            if (u) cloudSyncOnLogin();
-                        });
-                        return true;
-                    } catch (e) {
-                        cloud.loading = null;
-                        cloudMsg('Não foi possível carregar o Firebase. Verifique sua conexão.', false);
-                        return false;
-                    }
-                })();
-                return cloud.loading;
-            }
-            function cloudDocRef() { return cloud.fsM.doc(cloud.db, CLOUD_COLLECTION, cloud.user.uid); }
-            function cloudReadLocal() {
+                const cfg = cloudConfig();
+                if (!cfg) return false;
                 try {
-                    const raw = localStorage.getItem(SAVE_KEY);
-                    if (!raw) return null;
-                    const d = JSON.parse(raw);
-                    return { raw, savedAt: d.savedAt || 0 };
-                } catch (e) { return null; }
-            }
-            async function cloudPush(silent) {
-                if (!cloud.ready || !cloud.user) return false;
-                const loc = cloudReadLocal();
-                if (!loc) return false;
-                if (loc.raw.length > 900000) { cloudMsg('Save grande demais para a nuvem (limite ~1 MB).', false); return false; }
-                try {
-                    await cloud.fsM.setDoc(cloudDocRef(), { data: loc.raw, savedAt: loc.savedAt || Date.now(), v: 1 });
-                    if (!silent) cloudMsg('☁️ Save enviado para a nuvem!', true);
+                    const appMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+                    const authMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+                    const fsMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+                    const app = appMod.initializeApp(cfg, 'cloud-saves');
+                    cloud.auth = authMod.getAuth(app);
+                    cloud.db = fsMod.getFirestore(app);
+                    cloud.fns = { ...authMod, ...fsMod };
+                    cloud.ready = true;
+                    authMod.onAuthStateChanged(cloud.auth, async (u) => {
+                        cloud.user = (u && !u.isAnonymous) ? u : null;
+                        cloudRefreshUi();
+                        if (cloud.user) await cloudPull();
+                    });
                     return true;
-                } catch (e) { cloudMsg(cloudErr(e), false); return false; }
+                } catch (e) { return false; }
             }
-            function cloudQueuePush() {
+            async function cloudPull() {
+                if (!cloud.ready || !cloud.user) return;
+                try {
+                    const { doc, getDoc } = cloud.fns;
+                    const snap = await getDoc(doc(cloud.db, 'ufcSaves', cloud.user.uid));
+                    const remote = snap.exists() ? snap.data() : null;
+                    let localAt = 0;
+                    try { localAt = (JSON.parse(localStorage.getItem(SAVE_KEY)) || {}).savedAt || 0; } catch (e) {}
+                    if (remote && remote.data && (remote.updatedAt || 0) > localAt) {
+                        localStorage.setItem(SAVE_KEY, remote.data);
+                        cloudMsg('☁️ Carreira carregada da nuvem!', true);
+                    } else if (localAt) {
+                        cloudPush(localStorage.getItem(SAVE_KEY), true);
+                    }
+                    refreshContinueBtn();
+                    // Ranked: vale o lado com mais partidas jogadas
+                    const rr = remote && remote.ranked;
+                    if (rr && typeof rr.rp === 'number' && (rr.w + rr.l) > (ranked.w + ranked.l)) {
+                        ranked = { rp: rr.rp, w: rr.w || 0, l: rr.l || 0, at: rr.at || Date.now() };
+                        try { localStorage.setItem(RANKED_KEY, JSON.stringify(ranked)); } catch (e) {}
+                        renderRankedCard();
+                    } else if (ranked.w + ranked.l > 0) {
+                        cloudPushRanked();
+                    }
+                } catch (e) { cloudMsg('Não foi possível sincronizar com a nuvem.', false); }
+            }
+            function cloudPushRanked() {
+                if (!cloud.ready || !cloud.user) return;
+                try {
+                    const { doc, setDoc } = cloud.fns;
+                    setDoc(doc(cloud.db, 'ufcSaves', cloud.user.uid), { ranked }, { merge: true }).catch(() => {});
+                } catch (e) {}
+            }
+            function cloudPush(payload, now) {
                 if (!cloud.ready || !cloud.user) return;
                 clearTimeout(cloud.timer);
-                cloud.timer = setTimeout(() => cloudPush(true), 2500);
-            }
-            async function cloudFetch() {
-                const snap = await cloud.fsM.getDoc(cloudDocRef());
-                return snap.exists() ? snap.data() : null;
-            }
-            async function cloudSyncOnLogin() {
-                if (cloud.syncing) return;
-                cloud.syncing = true;
-                try {
-                    const remote = await cloudFetch();
-                    const loc = cloudReadLocal();
-                    if (!remote || !remote.data) {
-                        if (loc) { await cloudPush(true); cloudMsg('☁️ Conectado! Seu save local foi enviado para a nuvem.', true); }
-                        else cloudMsg('☁️ Conectado! Ainda não há save na nuvem.', true);
-                    } else if (!loc) {
-                        localStorage.setItem(SAVE_KEY, remote.data);
-                        refreshContinueBtn();
-                        cloudMsg('☁️ Save da nuvem carregado! Clique em "Continuar Carreira".', true);
-                    } else if ((remote.savedAt || 0) > (loc.savedAt || 0)) {
-                        if (confirm('O save da NUVEM é mais recente que o deste aparelho. Usar o da nuvem?\n\nOK = usar nuvem | Cancelar = manter este aparelho e sobrescrever a nuvem')) {
-                            localStorage.setItem(SAVE_KEY, remote.data);
-                            refreshContinueBtn();
-                            cloudMsg('☁️ Save da nuvem carregado!', true);
-                        } else {
-                            await cloudPush(true);
-                            cloudMsg('☁️ Nuvem atualizada com o save deste aparelho.', true);
-                        }
-                    } else {
-                        await cloudPush(true);
-                        cloudMsg('☁️ Conectado! Nuvem sincronizada.', true);
-                    }
-                } catch (e) { cloudMsg(cloudErr(e), false); }
-                cloud.syncing = false;
-            }
-            async function cloudDeleteSave() {
-                if (!cloud.ready || !cloud.user) return;
-                try { await cloud.fsM.deleteDoc(cloudDocRef()); } catch (e) {}
-            }
-            function cloudCreds() {
-                return {
-                    email: (document.getElementById('cloud-email')?.value || '').trim(),
-                    pass: document.getElementById('cloud-pass')?.value || ''
+                const run = async () => {
+                    try {
+                        const { doc, setDoc } = cloud.fns;
+                        await setDoc(doc(cloud.db, 'ufcSaves', cloud.user.uid), { data: payload, updatedAt: Date.now() }, { merge: true });
+                    } catch (e) {}
                 };
+                if (now) run(); else cloud.timer = setTimeout(run, 1500);
             }
-            window.cloudOpen = async function () {
+            window.openCloudLogin = async function () {
                 document.getElementById('cloud-modal')?.classList.remove('hidden');
-                cloudMsg('', true);
-                cloudRenderStatus();
-                await cloudInit();
-                cloudRenderStatus();
+                cloudMsg('');
+                const ok = await cloudInit();
+                cloudRefreshUi();
+                if (!ok) cloudMsg('Login em nuvem ainda não configurado: cole a config do seu projeto Firebase em CLOUD_FIREBASE_CONFIG no código. Enquanto isso, o jogo salva só neste aparelho.', false);
             };
-            window.cloudClose = function () { document.getElementById('cloud-modal')?.classList.add('hidden'); };
-            window.cloudSignIn = async function () {
-                if (!(await cloudInit())) return;
-                const { email, pass } = cloudCreds();
-                if (!email || !pass) { cloudMsg('Preencha e-mail e senha.', false); return; }
-                try { await cloud.authM.signInWithEmailAndPassword(cloud.auth, email, pass); }
-                catch (e) { cloudMsg(cloudErr(e), false); }
-            };
-            window.cloudSignUp = async function () {
-                if (!(await cloudInit())) return;
-                const { email, pass } = cloudCreds();
-                if (!email || !pass) { cloudMsg('Preencha e-mail e senha.', false); return; }
-                try { await cloud.authM.createUserWithEmailAndPassword(cloud.auth, email, pass); }
-                catch (e) { cloudMsg(cloudErr(e), false); }
-            };
-            window.cloudGoogle = async function () {
-                if (!(await cloudInit())) return;
-                try { await cloud.authM.signInWithPopup(cloud.auth, new cloud.authM.GoogleAuthProvider()); }
-                catch (e) { cloudMsg(cloudErr(e), false); }
-            };
-            window.cloudResetPass = async function () {
-                if (!(await cloudInit())) return;
-                const { email } = cloudCreds();
-                if (!email) { cloudMsg('Digite seu e-mail para receber o link de redefinição.', false); return; }
-                try { await cloud.authM.sendPasswordResetEmail(cloud.auth, email); cloudMsg('E-mail de redefinição enviado.', true); }
-                catch (e) { cloudMsg(cloudErr(e), false); }
-            };
-            window.cloudSignOut = async function () {
-                if (!cloud.ready) return;
-                try { await cloud.authM.signOut(cloud.auth); cloudMsg('Você saiu da conta. O save local continua neste aparelho.', true); }
-                catch (e) { cloudMsg(cloudErr(e), false); }
-            };
-            window.cloudPushNow = async function () {
-                if (!cloudReadLocal()) { cloudMsg('Não há save local para enviar.', false); return; }
-                await cloudPush(false);
-            };
-            window.cloudPullNow = async function () {
-                if (!cloud.user) return;
+            window.closeCloudLogin = function () { document.getElementById('cloud-modal')?.classList.add('hidden'); };
+            window.cloudSubmit = async function (mode) {
+                if (!(await cloudInit())) { cloudMsg('Firebase não configurado.', false); return; }
+                const email = (document.getElementById('cloud-email').value || '').trim();
+                const pass = document.getElementById('cloud-pass').value || '';
+                if (!email || pass.length < 6) { cloudMsg('Informe e-mail e senha (mínimo 6 caracteres).', false); return; }
                 try {
-                    const remote = await cloudFetch();
-                    if (!remote || !remote.data) { cloudMsg('Não há save na nuvem.', false); return; }
-                    if (cloudReadLocal() && !confirm('Substituir o save deste aparelho pelo da nuvem?')) return;
-                    localStorage.setItem(SAVE_KEY, remote.data);
-                    refreshContinueBtn();
-                    cloudMsg('☁️ Save da nuvem baixado! Clique em "Continuar Carreira".', true);
-                } catch (e) { cloudMsg(cloudErr(e), false); }
+                    const { createUserWithEmailAndPassword, signInWithEmailAndPassword } = cloud.fns;
+                    if (mode === 'signup') await createUserWithEmailAndPassword(cloud.auth, email, pass);
+                    else await signInWithEmailAndPassword(cloud.auth, email, pass);
+                    cloudMsg(mode === 'signup' ? '✅ Conta criada! Seu progresso agora fica na nuvem.' : '✅ Login feito!', true);
+                } catch (e) {
+                    const map = {
+                        'auth/email-already-in-use': 'Esse e-mail já tem conta. Use Entrar.',
+                        'auth/invalid-credential': 'E-mail ou senha incorretos.',
+                        'auth/wrong-password': 'E-mail ou senha incorretos.',
+                        'auth/user-not-found': 'Conta não encontrada. Use Criar conta.',
+                        'auth/invalid-email': 'E-mail inválido.',
+                        'auth/weak-password': 'Senha fraca (mínimo 6 caracteres).',
+                        'auth/operation-not-allowed': 'Ative o login por E-mail/senha no Firebase Authentication.'
+                    };
+                    cloudMsg(map[e.code] || 'Erro no login: ' + (e.code || e.message), false);
+                }
             };
-            document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'hidden' && cloud.timer) { clearTimeout(cloud.timer); cloud.timer = null; cloudPush(true); }
-            });
+            window.cloudLogout = async function () {
+                try { await cloud.fns.signOut(cloud.auth); } catch (e) {}
+                cloud.user = null;
+                cloudRefreshUi();
+                cloudMsg('Você saiu da conta.', true);
+            };
+            cloudInit().then(cloudRefreshUi);
             function refreshContinueBtn() {
                 const btn = document.getElementById('btn-continue');
                 if (!btn) return;
@@ -4458,7 +4691,6 @@
                     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
                     career = d.career;
                     selectedOpponentId = d.selectedOpponentId;
-                    if (career.shortNoticeOffer && career.shortNoticeOffer.oppRank === 'Campeão') career.shortNoticeOffer = null;
                     selectedEventIndex = 0;
                     viewedRankingDivision = career.division;
                     renderHub();
@@ -4510,7 +4742,7 @@
                 { id: 'a2', t: '🔥 Embalado', d: '3 vitórias seguidas', r: 5000, ok: c => c.winStreak >= 3 },
                 { id: 'a3', t: '🚀 Imparável', d: '5 vitórias seguidas', r: 15000, ok: c => c.winStreak >= 5 },
                 { id: 'a4', t: '💀 Finalizador', d: '3 vitórias por nocaute/finalização', r: 8000, ok: c => (c.finishes || 0) >= 3 },
-                { id: 'a5', t: '👑 Campeão!', d: 'Conquiste um cinturão', r: 25000, ok: c => Boolean(c.titleWonEver) },
+                { id: 'a5', t: '👑 Campeão!', d: 'Conquiste um cinturão', r: 25000, ok: c => (c.titlesWonCareer || 0) >= 1 },
                 { id: 'a6', t: '🔥 O Cara Mais Foda', d: 'Vença o cinturão BMF', r: 20000, ok: c => c.hasBmf },
                 { id: 'a7', t: '🥈 Interino', d: 'Conquiste o cinturão interino', r: 10000, ok: c => c.interimEver },
                 { id: 'a8', t: '💰 Milionário', d: 'Tenha $100.000 em caixa', r: 10000, ok: c => c.money >= 100000 },
@@ -5001,6 +5233,10 @@
             }
 
             window.selectOpponent = function (id) {
+                if (career.interim && career.interim.div === career.division && career.interim.champId === id) {
+                    alert('🩹 O campeão está lesionado e não pode lutar agora. Dispute o cinturão interino!');
+                    return;
+                }
                 selectedOpponentId = id;
                 career.bmfPending = false;
                 career.interimPending = false;
@@ -6091,7 +6327,7 @@
                         rankText = oIdx === 0
                             ? '🏆 VOCÊ É O NOVO CAMPEÃO DA DIVISÃO!'
                             : `📈 Você subiu para #${oIdx + 1} no ranking!`;
-                        if (oIdx === 0) { career.beltsWon += 1; career.titleWonEver = true; }
+                        if (oIdx === 0) { career.beltsWon += 1; career.titlesWonCareer = (career.titlesWonCareer || 0) + 1; }
                     } else if (pIdx === 0) {
                         career.titleDefenses += 1;
                         rankText = `👑 Cinturão defendido! (${career.titleDefenses}ª defesa)`;
@@ -6106,15 +6342,10 @@
                     career.winStreak = 0;
                     purse += sponsorObj.bonusPerFight;
                     if (pIdx === 0 && oIdx > 0) {
-                        // Campeão perdeu: quem venceu fica com o cinturão e o jogador cai para #2
-                        list.splice(0, 1);
-                        const oi = list.findIndex(f => f.id === opp.id);
-                        if (oi !== -1) list.splice(oi, 1);
+                        list.splice(oIdx, 1);
                         list.unshift(opp);
-                        list.splice(1, 0, player);
                         career.hasInterim = false;
-                        rankText = `💔 Você perdeu o cinturão! ${opp.name} é o novo campeão. Você caiu para #2.`;
-                        pushNews(`👑 ${opp.name} destrona ${player.name} e é o novo campeão!`);
+                        rankText = `💔 Você perdeu o cinturão para ${opp.name}! Agora você é #2.`;
                     } else {
                         if (pIdx < list.length - 1 && pIdx !== -1) {
                             list.splice(pIdx, 1);
@@ -6239,7 +6470,7 @@
                     return;
                 }
                 if (career && (career.fired || career.retired)) {
-                    clearCareerSave(true);
+                    clearCareerSave();
                     confirmResetCareer();
                     return;
                 }
@@ -7007,8 +7238,6 @@
                 initCreationScreen();
                 initFirebaseMp();
                 refreshContinueBtn();
-                cloudRenderStatus();
-                cloudInit();
             });
         })();
     </script>
